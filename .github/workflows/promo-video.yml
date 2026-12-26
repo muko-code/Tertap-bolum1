@@ -35,7 +35,7 @@ jobs:
           yes | "$SDK_BIN/sdkmanager" --licenses > /dev/null || true
       - name: Build Tertap and the separate UI driver
         run: |
-          DEBUG_KEYSTORE="${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore"
+          DEBUG_KEYSTORE="$HOME/.android/debug.keystore"
           if [ ! -f "$DEBUG_KEYSTORE" ]; then
             mkdir -p "$(dirname "$DEBUG_KEYSTORE")"
             keytool -genkeypair -v \
@@ -51,6 +51,26 @@ jobs:
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
           ./gradlew :app:assembleDebug --no-daemon
           bash scripts/promo/build-driver.sh
+      - name: Sign both APKs with the same debug key
+        shell: bash
+        run: |
+          set -euo pipefail
+          apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          keystore="$HOME/.android/debug.keystore"
+          app_apk="$RUNNER_TEMP/app-debug.apk"
+          driver_apk="$RUNNER_TEMP/promo-driver.apk"
+          "$apksigner" sign --ks "$keystore" --ks-pass pass:android \
+            --ks-key-alias androiddebugkey --key-pass pass:android \
+            --out "$app_apk" app/build/outputs/apk/debug/app-debug.apk
+          "$apksigner" sign --ks "$keystore" --ks-pass pass:android \
+            --ks-key-alias androiddebugkey --key-pass pass:android \
+            --out "$driver_apk" "$RUNNER_TEMP/promo-driver-unsigned.apk"
+          app_cert=$("$apksigner" verify --print-certs "$app_apk" |
+            awk -F': ' '/Signer #1 certificate SHA-256 digest:/ { print $2 }')
+          driver_cert=$("$apksigner" verify --print-certs "$driver_apk" |
+            awk -F': ' '/Signer #1 certificate SHA-256 digest:/ { print $2 }')
+          test -n "$app_cert"
+          test "$app_cert" = "$driver_cert"
       - name: Capture the four scenes
         uses: reactivecircus/android-emulator-runner@v2
         with:

@@ -15,7 +15,7 @@ done
 adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
-adb install app/build/outputs/apk/debug/app-debug.apk
+adb install "$RUNNER_TEMP/app-debug.apk"
 adb install "$RUNNER_TEMP/promo-driver.apk"
 adb shell am instrument -w video.tertap/.Promo > "$RUNNER_TEMP/promo.log" 2>&1 &
 driver=$!
