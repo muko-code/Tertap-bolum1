@@ -20,5 +20,4 @@ Bu proje, açık kaynaklı Termux altyapısı üzerine **yapay zeka araçların�
 Bu proje, **[termux/termux-app](https://github.com/termux/termux-app)** deposu temel alınarak geliştirilmiş açık kaynaklı bir türevdir.
 
 - Ana uygulama, Termux ile uyumlu olarak **GNU General Public License v3.0 (GPLv3 only)** lisansı altında dağıtılmaktadır.
-- `terminal-view` ve `terminal-emulator` modülleri **Apache 2.0** lisansına tabidir.
-- `termux-shared` modülüne ilişkin istisnalar için `termux-shared/LICENSE.md` dosyasına bakabilirsiniz.
+- Termux Extra Keys çubuğunun kaynağı, lisansı ve Tertap uyarlaması [NOTICE](NOTICE) dosyasında belirtilmiştir.
