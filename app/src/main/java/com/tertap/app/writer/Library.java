@@ -15,10 +15,12 @@ final class Library {
     private final ListView recent, drawer;
     private final List<Book> books;
     private final BookStore store;
+    final Shelves shelves;
 
     Library(WriterActivity owner, BookStore store) {
         this.owner = owner;
         this.store = store;
+        shelves = new Shelves(owner.prefs);
         List<String> errors = new ArrayList<>();
         List<String> recovered = new ArrayList<>();
         books = store.load(errors, recovered);
@@ -102,6 +104,7 @@ final class Library {
     /** Removes [target] from disk and from the list (no dialog; caller handles the open-book case). */
     boolean deleteBook(Book target) {
         if (target == null || !store.delete(target)) return false;
+        shelves.forget(target);
         books.remove(target);
         expanded.remove(target.id);
         refresh();
@@ -144,6 +147,7 @@ final class Library {
         final Book book;
         final String label;
         final int page, row;
+        String shelfId;
         int chapters;
         Entry(Book book, String label, int page, int row) {
             this.book = book;
@@ -156,11 +160,13 @@ final class Library {
     void refresh() {
         Collections.sort(books, (a,b) -> Long.compare(b.updatedAt, a.updatedAt));
         List<Entry> titles = new ArrayList<>(), tree = new ArrayList<>();
+        List<Entry> visibleBooks = new ArrayList<>();
         for (Book b : books) {
             Entry title = new Entry(b, "[" + (titles.size() + 1) + "] " +
                 (b.status == Status.COMPLETED ? "✓ " : "") + b.title, -1, 0);
             titles.add(title);
-            tree.add(title);
+            if (!shelves.shelfOf(b).equals(shelves.open)) continue;
+            visibleBooks.add(title);
             boolean show = expanded.contains(b.id);
             for (int i = 0; i < b.pages.size(); i++) {
                 List<Paragraph> lines = b.pages.get(i).lines;
@@ -168,9 +174,16 @@ final class Library {
                     Paragraph p = lines.get(j);
                     if (p.type != Type.H1) continue;
                     title.chapters++;
-                    if (show) tree.add(new Entry(b, "├─ " + p.text + "  s." + (i + 1), i, j));
+                    if (show) visibleBooks.add(new Entry(b, "├─ " + p.text + "  s." + (i + 1), i, j));
                 }
             }
+        }
+        for (String id : shelves.ids()) {
+            boolean open = id.equals(shelves.open);
+            Entry header = new Entry(null, (open ? "▾ " : "▸ ") + shelves.name(id), -1, 0);
+            header.shelfId = id;
+            tree.add(header);
+            if (open) tree.addAll(visibleBooks);
         }
         populate(drawer, tree);
         populate(recent, titles);
@@ -213,7 +226,12 @@ final class Library {
         list.setSelectionFromTop(Math.min(first, data.size() - 1), top);
         list.setOnItemClickListener((parent, view, i, id) -> {
             Entry e = data.get(i);
-            if (e.book != null) owner.open(e.book, e.page, e.row, false);
+            if (e.shelfId != null) {
+                shelves.open = e.shelfId.equals(shelves.open) ? null : e.shelfId;
+                int position = shelves.ids().indexOf(e.shelfId);
+                refresh();
+                drawer.setSelection(position);
+            } else if (e.book != null) owner.open(e.book, e.page, e.row, false);
         });
         list.setOnItemLongClickListener((parent, view, i, id) -> {
             Book book = data.get(i).book;
@@ -236,11 +254,8 @@ final class Library {
                     owner.requestExportDocument(book);
                 } else owner.confirm(book.title + " silinsin mi?", () -> {
                     if (!owner.saves.flush()) return;
-                    if (!store.delete(book)) { owner.note("Silinemedi"); return; }
-                    books.remove(book);
-                    expanded.remove(book.id);
+                    if (!deleteBook(book)) { owner.note("Silinemedi"); return; }
                     if (owner.book == book) owner.desk();
-                    refresh();
                 });
             }).show();
             return true;

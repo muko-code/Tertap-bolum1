@@ -112,7 +112,7 @@ final class TertapCommandRegistry {
         "lisans", "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "font",
         "tireleme", "esneklik", "noktalama", "ice", "disa", "kaydet", "kapat", "duraklat", "bitir", "devam", "git",
         "sayfa", "sonraki", "onceki", "bolum", "bul", "degistir", "hizala", "isim", "ad", "yazar",
-        "gonder", "paylas", "bilgi", "istatistik"));
+        "gonder", "paylas", "bilgi", "istatistik", "raf", "kelime", "odak", "tasi"));
     private static final Map<String, String> USAGE = new HashMap<>();
 
     static {
@@ -121,6 +121,10 @@ final class TertapCommandRegistry {
         ALIASES.put("b", "bolum");
         ALIASES.put("?", "rehber");
 
+        USAGE.put("kelime", "kelime <sayı>");
+        USAGE.put("odak", "odak <dk>");
+        USAGE.put("tasi", "taşı [kaynak] <hedef>");
+        USAGE.put("raf", "raf [yeni/sil] <ad>");
         USAGE.put("yeni", "yeni <ad>");
         USAGE.put("ac", "aç <ad>");
         USAGE.put("sil", "sil <kitap>");
@@ -185,7 +189,14 @@ final class TertapCommandRegistry {
         list.add(new Entry(c, "isim <yeni ad>", "Açık kitabın adını değiştir", "isim ", true));
         list.add(new Entry(c, "yazar <ad>", "Yazar adını belirle", "yazar ", true));
 
+        list.add(new Entry(c, "raf", "Rafları listele", "raf", true));
+        list.add(new Entry(c, "raf yeni <ad>", "Yeni raf oluştur ve aç", "raf yeni ", true));
+        list.add(new Entry(c, "raf <ad>", "Açık kitabı rafa taşı · raf diğer", "raf ", true));
+        list.add(new Entry(c, "raf sil <ad>", "Rafı sil, kitaplarını Diğer’e taşı", "raf sil ", true));
+
         c = Category.SAYFA_BOLUM;
+        list.add(new Entry(c, "taşı <hedef>", "Açık sayfayı taşı · GERİ ile geri al", "taşı ", true));
+        list.add(new Entry(c, "taşı <kaynak> <hedef>", "Belirtilen sayfayı taşı · ör. tasi 2 5", "taşı ", false));
         list.add(new Entry(c, "sayfa", "Sayfa listesi", "sayfa", true));
         list.add(new Entry(c, "sayfa <no>", "Sayfaya git", "sayfa ", true));
         list.add(new Entry(c, "sayfa yeni", "Yeni sayfa ekle ve git", "sayfa yeni", true));
@@ -208,6 +219,8 @@ final class TertapCommandRegistry {
         list.add(new Entry(c, "noktalama aç/kapat", "Otomatik Türkçe noktalama", "noktalama ", true));
 
         c = Category.DOSYA_OTURUM;
+        list.add(new Entry(c, "kelime <sayı>", "Kelime hedefi koyar · kapat: kelime 0", "kelime ", true));
+        list.add(new Entry(c, "odak <dk>", "Odak geri sayımı başlatır (dk) · kapat: odak 0", "odak ", true));
         list.add(new Entry(c, "kaydet", "Hemen kaydet", "kaydet", true));
         list.add(new Entry(c, "gönder tertap", "Paylaş (.tertap)", "gönder tertap", true));
         list.add(new Entry(c, "gönder txt", "Paylaş (düz metin .txt)", "gönder txt", true));

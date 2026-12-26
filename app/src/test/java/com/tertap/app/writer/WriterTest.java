@@ -4,6 +4,8 @@ import android.view.View;
 import android.view.inputmethod.*;
 import android.view.KeyEvent;
 import com.tertap.core.document.RunStyle;
+import com.tertap.core.storage.TertapFile;
+import com.tertap.core.storage.JsonValue;
 import com.tertap.app.TertapActivity;
 import org.junit.*;
 import org.junit.runner.RunWith;
@@ -254,14 +256,131 @@ public class WriterTest {
         assertEquals("Tertap", guide.author);
         android.widget.ListView list = activity.findViewById(com.tertap.app.R.id.terminal_sessions_list);
         activity.library.refresh();
-        assertEquals(1, list.getCount());
-        android.view.ViewGroup row = (android.view.ViewGroup) list.getAdapter().getView(0, null, list);
+        assertEquals(2, list.getCount()); // Diğer and the guide
+        android.view.ViewGroup row = (android.view.ViewGroup) list.getAdapter().getView(1, null, list);
         row.getChildAt(1).performClick();
-        assertEquals(4, list.getCount());
-        assertTrue(list.performItemClick(row, 2, 2));
+        assertEquals(5, list.getCount());
+        assertTrue(list.performItemClick(row, 3, 3));
         assertEquals(1, guide.lastPageIndex);
         activity.command("kilavuz");
         assertSame(guide, activity.book);
+    }
+
+    @Test public void shelvesPersistLocallyAndOnlyOneCanExpand() {
+        android.widget.ListView list = activity.findViewById(com.tertap.app.R.id.terminal_sessions_list);
+        Book first = activity.library.createBook("Kıyı");
+        activity.open(first, -1, 0, false);
+        Shelves shelves = activity.library.shelves;
+        assertEquals(Shelves.OTHER, shelves.open);
+        assertEquals(2, list.getCount());
+        assertTrue(activity.command("raf yeni Öykü Dizisi"));
+        assertFalse(activity.command("raf yeni oyku dizisi"));
+        assertTrue(activity.command("raf oyku dizisi"));
+        String id = shelves.open;
+        assertTrue(activity.command("raf yeni Roman"));
+        Book second = activity.library.createBook("Ada");
+        assertEquals(Shelves.OTHER, shelves.shelfOf(second));
+        Shelves restored = new Shelves(activity.prefs);
+        assertEquals(id, restored.open);
+        assertEquals(id, restored.shelfOf(first));
+        assertEquals(3, list.getCount());
+        list.performItemClick(null, 0, 0);
+        assertEquals(id, shelves.open);
+        assertEquals(4, list.getCount());
+        list.performItemClick(null, 0, 0);
+        assertNull(shelves.open);
+        assertEquals(3, list.getCount());
+        list.performItemClick(null, 2, 2);
+        assertEquals(Shelves.OTHER, shelves.open);
+        assertEquals(4, list.getCount());
+        assertTrue(activity.command("raf sil oyku dizisi"));
+        assertEquals(Shelves.OTHER, new Shelves(activity.prefs).shelfOf(first));
+        assertSame(first, activity.library.find(first.id));
+        assertFalse(activity.command("raf sil diger"));
+        assertTrue(activity.command("raf Roman"));
+        assertTrue(activity.command("raf diğer"));
+        assertEquals(Shelves.OTHER, shelves.shelfOf(first));
+        assertTrue(activity.command("raf sil Roman"));
+        assertEquals(Shelves.OTHER, shelves.open);
+        assertTrue(activity.command("raf"));
+    }
+
+    @Test public void movePagesKeepsActivePageAndInterleavesTextUndo() {
+        Page one = b.page();
+        activity.addPage("İki");
+        Page two = b.page();
+        activity.addPage("Üç");
+        Page three = b.page();
+        assertTrue(activity.command("taşı 1"));
+        assertEquals(java.util.Arrays.asList(three, one, two), b.pages);
+        assertSame(three, b.page());
+        assertTrue(activity.command("tasi 3 1"));
+        assertEquals(java.util.Arrays.asList(two, three, one), b.pages);
+        assertSame(three, b.page());
+        assertFalse(activity.command("taşı 0"));
+        assertFalse(activity.command("tasi 4 2"));
+        assertFalse(activity.command("tasi 1 2 3"));
+        activity.editorInsert("Merhaba");
+        activity.key(5);
+        assertEquals("", three.lines.get(1).text);
+        assertSame(two, b.pages.get(0));
+        activity.key(5);
+        assertSame(three, b.pages.get(0));
+        activity.key(5);
+        assertEquals(java.util.Arrays.asList(one, two, three), b.pages);
+        activity.key(6);
+        activity.key(6);
+        assertEquals(java.util.Arrays.asList(two, three, one), b.pages);
+        activity.key(6);
+        assertEquals("Merhaba", three.lines.get(1).text);
+    }
+
+    @Test public void movedPageKeepsImportedParagraphMetadata() {
+        activity.addPage("İkinci");
+        TertapFile original = activity.store.externalCopy(b, activity.fontMode);
+        JsonValue.Str custom = new JsonValue.Str("not");
+        original.paragraphExtra(0).put("annotation", custom);
+        assertTrue(activity.command("taşı 1 2"));
+        TertapFile moved = TertapAndroidBridge.bookToTertapFile(b, activity.fontMode, "", original);
+        assertNull(moved.paragraphExtra(0).get("annotation"));
+        assertEquals(custom, moved.paragraphExtra(2).get("annotation"));
+    }
+
+    @Test public void newCommandsAppearInGuide() {
+        assertTrue(activity.command("rehber"));
+        for (String display : new String[]{"raf", "raf yeni <ad>", "raf <ad>", "raf sil <ad>",
+                "taşı <hedef>", "taşı <kaynak> <hedef>", "kelime <sayı>", "odak <dk>"}) {
+            assertNotNull(display, activity.activeGuideSheet.commandRowView(display));
+        }
+    }
+
+    @Test public void goalAndFocusStayOnOneLineAndExpireQuietly() {
+        activity.editorInsert("İki kelime");
+        android.widget.TextView status = activity.findViewById(com.tertap.app.R.id.writer_status);
+        assertFalse(activity.command("kelime -1"));
+        assertTrue(activity.command("kelime 500"));
+        assertTrue(activity.command("odak 1"));
+        assertTrue(status.getText().toString().contains("2/500"));
+        assertTrue(status.getText().toString().contains("01:00"));
+        assertEquals(1, status.getMaxLines());
+        assertFalse(status.getIncludeFontPadding());
+        assertEquals(android.text.TextUtils.TruncateAt.END, status.getEllipsize());
+        android.os.Looper main = android.os.Looper.getMainLooper();
+        Shadows.shadowOf(main).idleFor(1, java.util.concurrent.TimeUnit.SECONDS);
+        assertTrue(status.getText().toString().contains("00:59"));
+        Shadows.shadowOf(main).idleFor(59, java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals("Odak süresi doldu", activity.lastFeedback());
+        assertEquals("İki kelime", activity.editorView.getDocument().text());
+        Shadows.shadowOf(main).idleFor(4, java.util.concurrent.TimeUnit.SECONDS);
+        assertTrue(status.getText().toString().contains("2/500"));
+        for (String off : new String[]{"0", "kapat"}) {
+            assertTrue(activity.command("odak 25"));
+            assertTrue(activity.command("kelime 500"));
+            assertTrue(activity.command("odak " + off));
+            assertTrue(activity.command("kelime " + off));
+            assertFalse(status.getText().toString().contains(":"));
+            assertTrue(status.getText().toString().contains("2 kelime"));
+        }
     }
 
     @Test public void passiveRowsAndRawHistory() throws Exception {

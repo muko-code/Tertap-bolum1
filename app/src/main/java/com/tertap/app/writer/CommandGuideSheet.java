@@ -8,7 +8,6 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.text.Editable;
 import android.text.InputType;
-import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
@@ -366,8 +365,6 @@ final class CommandGuideSheet extends Dialog {
         desc.setTextSize(11.5f);
         desc.setTextColor(COLOR_DESC);
         desc.setText(entry.description);
-        desc.setMaxLines(2);
-        desc.setEllipsize(TextUtils.TruncateAt.END);
         desc.setGravity(Gravity.END);
         LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         descLp.leftMargin = dp(density, 12);

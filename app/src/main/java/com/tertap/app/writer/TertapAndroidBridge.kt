@@ -51,12 +51,19 @@ internal object TertapAndroidBridge {
         val paragraphs = ArrayList<StyledParagraph>()
         val paragraphExtras = ArrayList<Map<String, JsonValue>>()
 
+        // Unknown paragraph fields must follow their page when its position changes.
+        val byPage = preserved?.paragraphExtras.orEmpty().groupBy {
+            (it[EXTRA_PAGE_ID] as? JsonValue.Str)?.value
+        }
         var globalIndex = 0
         for (page in book.pages) {
-            for (p in page.lines) {
+            val extras = byPage[page.id]
+            for ((index, p) in page.lines.withIndex()) {
                 paragraphs.add(p.styled)
                 val pExtra = LinkedHashMap<String, JsonValue>()
-                preserved?.paragraphExtra(globalIndex)?.let { pExtra.putAll(it) }
+                val previous = extras?.getOrNull(index) ?: preserved?.paragraphExtra(globalIndex)
+                    ?.takeIf { EXTRA_PAGE_ID !in it }
+                if (previous != null) pExtra.putAll(previous)
                 pExtra[EXTRA_ALIGN] = JsonValue.Str(p.align.name)
                 pExtra[EXTRA_INDENT] = JsonValue.Bool(p.indent)
                 pExtra[EXTRA_PAGE_ID] = JsonValue.Str(page.id)
