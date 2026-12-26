@@ -1,30 +1,26 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
-<!--
-  This is a feature graphic:
-    https://support.google.com/googleplay/android-developer/answer/1078870
-  - 1024px by 500px, no alpha
-  - Don't include any copy or important visual information near the borders of the asset,
-    specifically near the bottom third of the frame.
-  - Try to center align any logo/copy information in the vertical and horizontal center of the frame.
-  - If adding text, use large font sizes.
-  - Your graphic may be displayed alone without the app icon.
- -->
-<svg xmlns="http://www.w3.org/2000/svg"
-     version="1.1"
-     viewBox="0 0 1024 500">
-
- <rect fill="#0" width="100%" height="100%" />
-
- <text id="shell_prompt"
-       x="130"
-       y="330"
-       style="fill: #ffffff; font-size: 124px; font-family: Menlo;">
-       <!--
-   <tspan>$</tspan>
-   <tspan x="290">Termux</tspan>
-   <tspan x="734">█</tspan>
-   -->
-   <tspan>$ Termux █</tspan>
- </text>
-
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <title>Tertap</title>
+  <rect width="1024" height="500" fill="#132720"/>
+  <g fill="none" stroke="#325044" stroke-width="1.5">
+    <circle cx="788" cy="252" r="310"/>
+    <circle cx="788" cy="252" r="280"/>
+    <circle cx="788" cy="252" r="250"/>
+  </g>
+  <g transform="translate(80 95)">
+    <rect width="68" height="68" rx="14" fill="#050706"/>
+    <path fill="white" d="M10 10H36V17H26V30H32L51 10H59L38 34L53 52H59V58H48L31 37H26V58H19V17H10Z"/>
+    <text y="207" x="-5" font-family="DejaVu Serif" font-size="108" letter-spacing="-6" fill="#fff5dc">Tertap</text>
+    <path stroke="#f2b365" stroke-width="5" d="M352 125V222"/>
+    <text id="subtitle" x="1" y="286" font-family="DejaVu Sans" font-size="29" fill="#bfdecf">Roman ve öykü editörü</text>
+  </g>
+  <g transform="translate(638 88) rotate(10 122 164)">
+    <rect x="20" y="19" width="243" height="326" rx="9" fill="#071912"/>
+    <rect x="9" y="10" width="243" height="326" rx="9" fill="#ddab68"/>
+    <rect x="4" y="5" width="243" height="326" rx="9" fill="#c3b9a1"/>
+    <rect width="243" height="326" rx="9" fill="#fff5dc"/>
+    <path d="M175 0H204V80L189 68L175 80Z" fill="#cc663e"/>
+    <text x="32" y="86" font-family="DejaVu Serif" font-size="59" font-style="italic" fill="#18362b">Aa</text>
+    <path stroke="#75877a" stroke-width="5" stroke-linecap="round" d="M36 122H204M36 139H204M36 156H204M36 173H125M36 207H204M36 224H204M36 241H173"/>
+    <path stroke="#cc663e" stroke-width="3" d="M108 289H135"/>
+  </g>
 </svg>

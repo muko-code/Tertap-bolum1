@@ -7,3 +7,7 @@ mkdir -p "$(dirname -- "$output")"
 magick "$root/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png" \
     -trim +repage -resize 368x368 -background black -gravity center \
     -extent 512x512 -alpha remove -strip "PNG32:$output"
+
+if [ "$#" -eq 0 ]; then
+    cp "$output" "$root/fastlane/metadata/android/tr-TR/images/icon.png"
+fi
