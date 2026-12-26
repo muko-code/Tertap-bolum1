@@ -85,6 +85,7 @@ public class WriterActivity extends AppCompatActivity {
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
+        out.putLong("focusDeadline", focusDeadline);
         out.putBundle("exports", new Bundle(pending));
         super.onSaveInstanceState(out);
     }
@@ -106,6 +107,10 @@ public class WriterActivity extends AppCompatActivity {
     });
     Executor exportExecutorForTest;
     private TextView strip, statusTitle;
+    private final PageMoves pageMoves = new PageMoves();
+    private boolean replayingText;
+    private long focusDeadline;
+    private final Runnable focusTick = this::updateFocus;
     private boolean ime;
     private boolean syncingEditor;
     private int totalWords;
@@ -121,6 +126,7 @@ public class WriterActivity extends AppCompatActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state != null) focusDeadline = state.getLong("focusDeadline");
         if (state != null && state.getBundle("exports") != null) pending.putAll(state.getBundle("exports"));
         EdgeToEdge.enable(this, SystemBarStyle.dark(Color.BLACK), SystemBarStyle.dark(Color.BLACK));
         setContentView(R.layout.activity_tertap);
@@ -163,6 +169,7 @@ public class WriterActivity extends AppCompatActivity {
         editorView.setListener(new TertapEditorView.Listener() {
             @Override public void onDocumentEdited(TertapDocument document, int cursorOffset, boolean committed) {
                 if (syncingEditor || book == null) return;
+                pageMoves.textEdited(document, replayingText, committed);
                 syncBookPageFromDocument(document, cursorOffset);
                 dirty();
             }
@@ -553,7 +560,13 @@ public class WriterActivity extends AppCompatActivity {
         super.onPause();
     }
 
+    @Override protected void onStart() {
+        super.onStart();
+        if (focusDeadline != 0) updateFocus();
+    }
+
     @Override protected void onStop() {
+        strip.removeCallbacks(focusTick);
         strip.removeCallbacks(savePrefs);
         savePrefs.run();
         saves.flushNow();
@@ -565,6 +578,7 @@ public class WriterActivity extends AppCompatActivity {
             activeGuideSheet.dismiss();
         }
         activeGuideSheet = null;
+        strip.removeCallbacks(clearFeedback);
         ownedExportExecutor.shutdownNow();
         if (editorView != null) editorView.getTypesetPipeline().shutdown();
         saves.shutdown();
@@ -624,6 +638,7 @@ public class WriterActivity extends AppCompatActivity {
             editorView.setReadOnly(book.status == Status.COMPLETED);
             editorView.setHyphenationEnabled(hyphens);
             editorView.setFontState(fontState());
+            pageMoves.clear();
             editorView.bindDocument(doc, linearCursor, initialScrollYPx, currentPageFormats());
             recountWords();
         } finally {
@@ -662,22 +677,44 @@ public class WriterActivity extends AppCompatActivity {
         book.position(book.lastPageIndex, pIdx, local);
     }
 
+    private void updateFocus() {
+        strip.removeCallbacks(focusTick);
+        long remaining = focusDeadline - android.os.SystemClock.elapsedRealtime();
+        if (focusDeadline != 0 && remaining <= 0) {
+            focusDeadline = 0;
+            note("Odak süresi doldu");
+            return;
+        }
+        if (remaining > 0) strip.postDelayed(focusTick, (remaining - 1) % 1000 + 1);
+        renderStatus();
+    }
+
     void status() {
+        if (bar != null) bar.highlight(book == null ? null : book.page().lines.get(book.lastCursorParagraphIndex));
+        renderStatus();
+    }
+
+    private void renderStatus() {
         statusTitle.setVisibility(book == null ? View.GONE : View.VISIBLE);
+        String text;
         if (book == null) {
-            strip.setText("~/tertap · Komutlar için tuşları sağa kaydırın");
-            if (bar != null) bar.highlight(null);
+            text = "~/tertap · Komutlar için tuşları sağa kaydırın";
         } else {
             statusTitle.setText("~/" + book.title.toLowerCase(TR).replace(' ', '-'));
             String page = " · Sayfa " + (book.lastPageIndex + 1) + "/" + book.pages.size();
-            strip.setText(page + (book.status == Status.COMPLETED ?
+            int goal = prefs.getInt("wordGoal:" + book.id, 0);
+            String progress = words() + (goal > 0 ? "/" + goal : " kelime");
+            text = page + (book.status == Status.COMPLETED ?
                 " · Tamamlandı · düzenlemek için \"devam\"" :
-                " · " + words() + " kelime · " + Math.round(size) + "pt · " + saves.state));
-            if (bar != null) bar.highlight(book.page().lines.get(book.lastCursorParagraphIndex));
+                " · " + progress + " · " + Math.round(size) + "pt · " + saves.state);
         }
         if (feedbackText != null && android.os.SystemClock.uptimeMillis() < feedbackUntil) {
-            strip.setText(feedbackText);
+            text = feedbackText;
+        } else if (focusDeadline != 0) {
+            long seconds = Math.max(0, focusDeadline - android.os.SystemClock.elapsedRealtime() + 999) / 1000;
+            text += String.format(Locale.ROOT, " · %02d:%02d", seconds / 60, seconds % 60);
         }
+        strip.setText(text);
         fitStatus();
     }
 
@@ -699,6 +736,7 @@ public class WriterActivity extends AppCompatActivity {
         store.sessions().setLastDocumentId(null);
         syncingEditor = true;
         try {
+            pageMoves.clear();
             editorView.bindDocument(new TertapDocument(), 0, 0f);
         } finally {
             syncingEditor = false;
@@ -860,8 +898,14 @@ public class WriterActivity extends AppCompatActivity {
     }
 
     void editorUndo(boolean redo) {
-        if (redo) editorView.performRedo();
-        else editorView.performUndo();
+        if (pageMoves.handleHistory(this, redo)) return;
+        replayingText = true;
+        try {
+            if (redo) editorView.performRedo();
+            else editorView.performUndo();
+        } finally {
+            replayingText = false;
+        }
     }
 
     void editorInsert(String value) {
@@ -1290,6 +1334,22 @@ public class WriterActivity extends AppCompatActivity {
         }
         try {
             switch (cmd) {
+                case "raf":
+                    return shelfCommand(parsed.arg);
+                case "odak":
+                case "kelime":
+                    if (cmd.equals("kelime") && book == null) return fail("Önce kitap açın");
+                    int value = normalize(arg).equals("kapat") ? 0 : Integer.parseInt(arg);
+                    if (value < 0) return usageError(cmd);
+                    feedbackText = null;
+                    if (cmd.equals("odak")) {
+                        focusDeadline = value == 0 ? 0 : android.os.SystemClock.elapsedRealtime() + value * 60_000L;
+                        updateFocus();
+                    } else {
+                        prefs.edit().putInt("wordGoal:" + book.id, value).apply();
+                        status();
+                    }
+                    return true;
                 case "lisans":
                     showLicenses();
                     return true;
@@ -1384,6 +1444,16 @@ public class WriterActivity extends AppCompatActivity {
                 case "devam":
                     resume(book);
                     return true;
+                case "tasi":
+                    if (locked()) return false;
+                    String[] numbers = arg.split("\\s+");
+                    if (numbers.length > 2) return usageError(cmd);
+                    int from = numbers.length == 1 ? book.lastPageIndex : Integer.parseInt(numbers[0]) - 1;
+                    int to = Integer.parseInt(numbers[numbers.length - 1]) - 1;
+                    if (from < 0 || to < 0 || from >= book.pages.size() || to >= book.pages.size())
+                        return fail("Sayfa aralık dışında");
+                    feedbackText = null;
+                    return pageMoves.move(this, from, to);
                 case "git":
                     goClamped(Integer.parseInt(arg));
                     return true;
@@ -1452,6 +1522,41 @@ public class WriterActivity extends AppCompatActivity {
         } catch (NumberFormatException e) {
             return usageError(cmd);
         }
+    }
+
+    private boolean shelfCommand(String arg) {
+        Shelves shelves = library.shelves;
+        if (arg.isEmpty()) {
+            List<String> names = new ArrayList<>();
+            for (String id : shelves.ids()) names.add(shelves.name(id));
+            message("Raflar", android.text.TextUtils.join("\n", names));
+            return true;
+        }
+        String[] parts = arg.split("\\s+", 2);
+        String op = normalize(parts[0]);
+        boolean create = op.equals("yeni"), delete = op.equals("sil");
+        if ((create || delete) && parts.length < 2) return usageError("raf");
+        String name = stripWrappingQuotes(create || delete ? parts[1] : arg).trim();
+        if (name.isEmpty()) return usageError("raf");
+        String id = shelves.find(name);
+        if (create) {
+            if (id != null) return fail("Raf zaten var");
+            shelves.create(name);
+            note("Raf oluşturuldu · " + name);
+        } else {
+            if (id == null) return fail("Raf bulunamadı");
+            if (delete) {
+                if (Shelves.OTHER.equals(id)) return fail("Diğer rafı silinemez");
+                shelves.remove(id);
+                note("Raf silindi · Kitaplar Diğer rafında");
+            } else {
+                if (book == null) return fail("Önce kitap açın");
+                shelves.assign(book, id);
+                note("Raf · " + shelves.name(id));
+            }
+        }
+        library.refresh();
+        return true;
     }
 
     private boolean handleShareCommand(String cmd, String arg) {
