@@ -35,6 +35,19 @@ jobs:
           yes | "$SDK_BIN/sdkmanager" --licenses > /dev/null || true
       - name: Build Tertap and the separate UI driver
         run: |
+          DEBUG_KEYSTORE="${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore"
+          if [ ! -f "$DEBUG_KEYSTORE" ]; then
+            mkdir -p "$(dirname "$DEBUG_KEYSTORE")"
+            keytool -genkeypair -v \
+              -keystore "$DEBUG_KEYSTORE" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000
+          fi
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
           ./gradlew :app:assembleDebug --no-daemon
           bash scripts/promo/build-driver.sh
