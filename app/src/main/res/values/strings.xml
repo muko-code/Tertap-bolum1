@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name" translatable="false">Tertap</string>
     <string name="application_name">@string/app_name</string>
-    <string name="action_open_settings">Settings</string>
+    <string name="action_open_settings">Yazma ayarları</string>
 </resources>

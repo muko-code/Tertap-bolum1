@@ -21,6 +21,7 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import com.tertap.core.storage.DocumentSession;
 import com.tertap.core.storage.ImportResult;
 import com.tertap.core.storage.TertapFile;
+import com.tertap.core.storage.TertapFileFormat;
 import com.tertap.core.text.Graphemes;
 import com.tertap.core.document.StyledParagraph;
 import com.tertap.core.document.TertapDocument;
@@ -243,10 +244,14 @@ public class WriterActivity extends AppCompatActivity {
         if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return false;
         Uri uri = intent.getData();
         if (uri == null || !"content".equals(uri.getScheme()) || uri.getAuthority() == null) return false;
-        String path = uri.getLastPathSegment();
-        if (!com.tertap.core.storage.TertapFileFormat.MIME_TYPE_TERTAP.equals(intent.getType())
-                && (path == null || !path.endsWith(".tertap"))) return false;
+        if (!TertapFileFormat.MIME_TYPE_TERTAP.equals(intent.getType())
+                && !isTertapName(uri.getLastPathSegment())
+                && !isTertapName(TertapAndroidBridge.resolveDisplayName(this, uri))) return false;
         return importFromUri(uri);
+    }
+
+    private static boolean isTertapName(String name) {
+        return name != null && name.toLowerCase(Locale.ROOT).endsWith(".tertap");
     }
 
     boolean importFromUri(Uri uri) {

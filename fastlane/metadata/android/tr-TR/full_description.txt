@@ -1,0 +1,5 @@
+Tertap ile roman ve öykülerinizi kitap, bölüm ve sayfalar halinde düzenleyin. Kitap veya terminal yazı tipini seçin, yazı boyutunu ayarlayın ve Türkçe hecelemeyi açın.
+
+Klavyenin üzerindeki iki sıra tuşla sayfalar arasında gezinin, son değişikliği geri alın, noktalama işaretleri ekleyin ve paragrafları hizalayın. Tuşları sağa kaydırarak komut satırını açın. Komutları görmek için “rehber”, lisanslara ve kaynak koduna ulaşmak için “lisans” yazın.
+
+Kitabınızın düzenlenebilir bir kopyasını .tertap biçiminde kaydedin. Düz metin paylaşın, kitabı A5 PDF olarak dışa aktarın veya tek bir sayfayı PNG olarak kaydedin.

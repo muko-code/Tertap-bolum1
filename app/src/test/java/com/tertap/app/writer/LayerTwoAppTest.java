@@ -161,6 +161,49 @@ public class LayerTwoAppTest {
         assertEquals("", exported.getDeviceId());
     }
 
+    private boolean matchesViewer(String uri, String mime) {
+        Intent view = new Intent(Intent.ACTION_VIEW)
+            .setDataAndType(Uri.parse(uri), mime)
+            .setPackage(activity.getPackageName());
+        return activity.getPackageManager().queryIntentActivities(view,
+            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY).stream()
+            .anyMatch(match -> TertapActivity.class.getName().equals(match.activityInfo.name));
+    }
+
+    @Test public void packageManagerLimitsGenericMimeToTertapPaths() {
+        launch();
+        for (String mime : new String[]{"application/octet-stream", "text/plain", "application/json"}) {
+            assertTrue(mime, matchesViewer("content://documents/book.v2.tertap", mime));
+            assertFalse(matchesViewer("content://documents/notes.txt", mime));
+            assertFalse(matchesViewer("content://documents/123", mime));
+            assertFalse(matchesViewer("content://documents/book.tertap.zip", mime));
+        }
+        assertTrue(matchesViewer("content://documents/123", "application/vnd.tertap+json"));
+        assertFalse(matchesViewer("file:///book.tertap", "application/vnd.tertap+json"));
+    }
+
+    @Test public void opaqueUriCanUseProviderDisplayName() {
+        launch();
+        Uri uri = Uri.parse("content://documents/74");
+        org.robolectric.shadows.ShadowContentResolver resolver = Shadows.shadowOf(activity.getContentResolver());
+        resolver.setCursor(uri, new org.robolectric.fakes.BaseCursor() {
+            @Override public boolean moveToFirst() { return true; }
+            @Override public int getColumnIndex(String name) {
+                return android.provider.OpenableColumns.DISPLAY_NAME.equals(name) ? 0 : -1;
+            }
+            @Override public String getString(int index) { return "Kıyı.TERTAP"; }
+            @Override public boolean isNull(int index) { return false; }
+            @Override public void close() {}
+        });
+        assertEquals("Kıyı.TERTAP", TertapAndroidBridge.resolveDisplayName(activity, uri));
+        TertapFile file = new TertapFile(1, "opaque-74", "Kıyı", 1000L, 2000L, "",
+            new TertapSettings(FontMode.BOOK), TertapDocument.fromText("İlk satır"));
+        resolver.registerInputStream(uri, new java.io.ByteArrayInputStream(TertapSerializer.serialize(file)));
+        assertTrue(activity.handleViewIntent(new Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/octet-stream")));
+        assertEquals("opaque-74", activity.book.id);
+    }
+
     private Uri contentUri(File file) throws Exception {
         Uri uri = Uri.parse("content://documents/" + file.getName());
         Shadows.shadowOf(activity.getContentResolver()).registerInputStream(uri, new java.io.FileInputStream(file));

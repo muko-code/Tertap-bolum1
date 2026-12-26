@@ -33,6 +33,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" />
                 <data android:host="*" />
+                <data android:mimeType="*/*" />
                 <data android:pathPattern=".*\\.tertap" />
                 <data android:pathPattern=".*\\..*\\.tertap" />
                 <data android:pathPattern=".*\\..*\\..*\\.tertap" />
