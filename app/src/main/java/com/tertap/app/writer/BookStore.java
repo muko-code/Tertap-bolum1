@@ -129,27 +129,19 @@ final class BookStore {
      * intra-word styled runs (`ITALIC`/`BOLD`/`BOLD_ITALIC`) loaded from `.tertap`.
      */
     TertapDocument documentForPage(Book book, int pageIndex) {
-        int startGlobal = 0;
-        for (int i = 0; i < pageIndex; i++) startGlobal += book.pages.get(i).lines.size();
         Page page = book.pages.get(pageIndex);
-        TertapFile preserved = preservedFiles.get(book.id);
         List<StyledParagraph> list = new ArrayList<>(page.lines.size());
-        for (int j = 0; j < page.lines.size(); j++) {
-            Paragraph p = page.lines.get(j);
-            int gIdx = startGlobal + j;
-            StyledParagraph sp = null;
-            if (preserved != null && gIdx < preserved.getDocument().getParagraphCount()) {
-                StyledParagraph candidate = preserved.getDocument().paragraph(gIdx);
-                if (candidate.getText().equals(p.text)) sp = candidate;
-            }
-            list.add(sp != null ? sp : StyledParagraph.plain(p.text));
-        }
+        for (Paragraph p : page.lines) list.add(p.styled);
         return new TertapDocument(list);
     }
 
     Book trackImported(TertapFile file) {
         preservedFiles.put(file.getDocumentId(), file);
         return TertapAndroidBridge.tertapFileToBook(file, sessions().sessionFor(file.getDocumentId()));
+    }
+
+    TertapFile externalCopy(Book book, FontMode mode) {
+        return TertapAndroidBridge.bookToTertapFile(book, mode, "", preservedFiles.get(book.id));
     }
 
     TertapFile toTertapFile(Book b, FontMode fontMode) {

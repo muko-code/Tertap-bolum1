@@ -19,7 +19,6 @@ import com.tertap.core.editor.FontLineMetrics
 import com.tertap.core.editor.KnuthPlassBreaker
 import com.tertap.core.editor.ParagraphAlign
 import com.tertap.core.editor.TextMeasurer
-import com.tertap.core.editor.TurkishHyphenationEngine
 import com.tertap.core.text.TurkishTextRules
 import com.tertap.core.typography.FontMode
 import com.tertap.core.typography.FontState
@@ -141,6 +140,7 @@ internal class A5PrintTextMeasurer(
  */
 class A5PageRenderer(context: Context) {
     private val fontManager: TertapFontManager = TertapFontManager(context.applicationContext)
+    private val hyphenator = TertapEditorView.loadTurkishHyphenator(context)
     internal val measurer: A5PrintTextMeasurer = A5PrintTextMeasurer(fontManager)
 
     private val rulePaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -160,7 +160,7 @@ class A5PageRenderer(context: Context) {
         title = snapshot.title,
         author = snapshot.author,
         spec = spec,
-        hyphenator = TurkishHyphenationEngine.defaultEngine(),
+        hyphenator = hyphenator,
         hyphenationEnabled = snapshot.hyphenationEnabled,
         microTypographyEnabled = snapshot.microTypographyEnabled && fontManager.supportsVariableWidth(),
         opticalMarginEnabled = true,

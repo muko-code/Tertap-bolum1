@@ -1,1 +1,1 @@
-Terminal emulator app with a large set of command line utilities
+Write books in Turkish with a focused editor, keyboard commands and A5 export.

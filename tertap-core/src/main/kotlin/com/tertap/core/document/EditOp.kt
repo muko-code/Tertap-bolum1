@@ -1,5 +1,7 @@
 package com.tertap.core.document
 
+import com.tertap.core.editor.ParagraphFormat
+
 /**
  * Exact, reversible record of one paragraph-level change: the paragraphs in
  * `[index, index + removed.size)` were replaced by [inserted].
@@ -11,9 +13,31 @@ internal class ParagraphSplice(
     val index: Int,
     val removed: List<StyledParagraph>,
     val inserted: List<StyledParagraph>,
+    private val keepLast: Boolean = false,
 ) {
-    fun redo(paragraphs: MutableList<StyledParagraph>) = swap(paragraphs, removed, inserted)
-    fun undo(paragraphs: MutableList<StyledParagraph>) = swap(paragraphs, inserted, removed)
+    // The retained row keeps its format. Save only the rows that disappear so
+    // undo, redo and composing previews also restore duplicate/empty lines.
+    private var savedFormats: List<ParagraphFormat>? = null
+
+    private fun resize(formats: MutableList<ParagraphFormat>, delta: Int) {
+        val start = if (keepLast) index else index + 1
+        if (delta < 0) {
+            val rows = formats.subList(start, start - delta)
+            savedFormats = rows.toList()
+            rows.clear()
+        } else if (delta > 0) {
+            formats.addAll(start, savedFormats ?: List(delta) { ParagraphFormat.DEFAULT })
+        }
+    }
+
+    fun redo(paragraphs: MutableList<StyledParagraph>, formats: MutableList<ParagraphFormat>) {
+        swap(paragraphs, removed, inserted)
+        resize(formats, inserted.size - removed.size)
+    }
+    fun undo(paragraphs: MutableList<StyledParagraph>, formats: MutableList<ParagraphFormat>) {
+        swap(paragraphs, inserted, removed)
+        resize(formats, removed.size - inserted.size)
+    }
 
     private fun swap(paragraphs: MutableList<StyledParagraph>, from: List<StyledParagraph>, to: List<StyledParagraph>) {
         check(index + from.size <= paragraphs.size) { "History out of sync with document" }
@@ -32,15 +56,15 @@ sealed class EditOp {
     /** Suggested caret offset after this operation is (re)done. */
     abstract val caretAfterRedo: Int
 
-    internal abstract fun redo(paragraphs: MutableList<StyledParagraph>)
-    internal abstract fun undo(paragraphs: MutableList<StyledParagraph>)
+    internal abstract fun redo(paragraphs: MutableList<StyledParagraph>, formats: MutableList<ParagraphFormat>)
+    internal abstract fun undo(paragraphs: MutableList<StyledParagraph>, formats: MutableList<ParagraphFormat>)
 }
 
 /** Shared plumbing for single operations that own exactly one splice. */
 sealed class SpliceOp : EditOp() {
     internal abstract val splice: ParagraphSplice
-    override fun redo(paragraphs: MutableList<StyledParagraph>) = splice.redo(paragraphs)
-    override fun undo(paragraphs: MutableList<StyledParagraph>) = splice.undo(paragraphs)
+    override fun redo(paragraphs: MutableList<StyledParagraph>, formats: MutableList<ParagraphFormat>) = splice.redo(paragraphs, formats)
+    override fun undo(paragraphs: MutableList<StyledParagraph>, formats: MutableList<ParagraphFormat>) = splice.undo(paragraphs, formats)
 }
 
 /** Insertion of [text] (already normalized) at [offset] with [style]. */
@@ -94,7 +118,7 @@ class GroupOp internal constructor(val label: String?, val ops: List<EditOp>) : 
     override val caretAfterUndo: Int get() = ops.first().caretAfterUndo
     override val caretAfterRedo: Int get() = ops.last().caretAfterRedo
 
-    override fun redo(paragraphs: MutableList<StyledParagraph>) = ops.forEach { it.redo(paragraphs) }
-    override fun undo(paragraphs: MutableList<StyledParagraph>) = ops.asReversed().forEach { it.undo(paragraphs) }
+    override fun redo(paragraphs: MutableList<StyledParagraph>, formats: MutableList<ParagraphFormat>) = ops.forEach { it.redo(paragraphs, formats) }
+    override fun undo(paragraphs: MutableList<StyledParagraph>, formats: MutableList<ParagraphFormat>) = ops.asReversed().forEach { it.undo(paragraphs, formats) }
     override fun toString() = "GroupOp(label=$label, ops=$ops)"
 }

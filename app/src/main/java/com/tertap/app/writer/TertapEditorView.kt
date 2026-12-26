@@ -376,7 +376,8 @@ class TertapEditorView @JvmOverloads constructor(
     }
 
     fun setParagraphFormats(formats: List<ParagraphFormat>) {
-        documentLayout.setParagraphFormats(formats)
+        document.setParagraphFormats(formats)
+        documentLayout.setParagraphFormats(document.paragraphFormats)
         typesetPipeline.bumpRevision()
         documentLayout.fontSignature = fontSignatureFor(fontState)
         documentLayout.syncWithDocument(document, activeMeasurer)
@@ -501,7 +502,8 @@ class TertapEditorView @JvmOverloads constructor(
         if (!scroller.isFinished) scroller.abortAnimation()
         activeDragHandle = DragHandle.NONE
         selectionActionBar.dismiss()
-        documentLayout.setParagraphFormats(formats)
+        newDocument.setParagraphFormats(formats)
+        documentLayout.setParagraphFormats(newDocument.paragraphFormats)
         documentLayout.fontSignature = fontSignatureFor(fontState)
         imeController.bindDocument(newDocument, initialCursorOffset)
 

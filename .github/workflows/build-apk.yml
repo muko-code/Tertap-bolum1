@@ -17,14 +17,18 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: 'gradle'
+      - name: Check packaged license and attribution
+        run: |
+          cmp LICENSE.md app/src/main/assets/LICENSE.md
+          cmp NOTICE app/src/main/assets/NOTICE
       - run: ./gradlew :app:testDebugUnitTest --no-daemon
       - name: Show failing assertions
         if: failure()
         run: grep -h -A 8 '<failure ' app/build/test-results/testDebugUnitTest/TEST-*.xml || true
       - name: Report tests
         run: grep -h "<testsuite " app/build/test-results/testDebugUnitTest/TEST-*.xml
-      - run: ./gradlew :app:assembleDebug --no-daemon
-      - name: Verify universal APK and report size
+      - run: ./gradlew :app:assembleDebug :app:bundleRelease :app:lintRelease --no-daemon
+      - name: Verify universal APK and release bundle
         shell: bash
         run: |
           set -euo pipefail
@@ -34,6 +38,7 @@ jobs:
           apk="${files[0]}"
           stat -c '%n (%s bytes)' "$apk"
           unzip -Z1 "$apk" > "$RUNNER_TEMP/entries.txt"
+          unzip -Z1 app/build/outputs/bundle/release/app-release.aab >> "$RUNNER_TEMP/entries.txt"
           if grep -Ei '\.so$|bootstrap.*\.zip$' "$RUNNER_TEMP/entries.txt"; then
             exit 1
           fi

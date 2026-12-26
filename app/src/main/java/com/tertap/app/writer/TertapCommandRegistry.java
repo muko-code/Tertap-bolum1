@@ -109,7 +109,7 @@ final class TertapCommandRegistry {
 
     private static final Map<String, String> ALIASES = new HashMap<>();
     private static final Set<String> HEADS = new HashSet<>(Arrays.asList(
-        "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "font",
+        "lisans", "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "font",
         "tireleme", "esneklik", "noktalama", "ice", "disa", "kaydet", "kapat", "duraklat", "bitir", "devam", "git",
         "sayfa", "sonraki", "onceki", "bolum", "bul", "degistir", "hizala", "isim", "ad", "yazar",
         "gonder", "paylas", "bilgi", "istatistik"));
@@ -222,6 +222,7 @@ final class TertapCommandRegistry {
         list.add(new Entry(c, "duraklat", "Oturumu duraklat, masaya dön", "duraklat", true));
         list.add(new Entry(c, "bitir", "Kitabı tamamlandı işaretle", "bitir", true));
         list.add(new Entry(c, "devam", "Tamamlanan kitabı düzenlemeye aç", "devam", true));
+        list.add(new Entry(c, "lisans", "Lisanslar ve kaynak kodu", "lisans", true));
         list.add(new Entry(c, "rehber", "Bu dizini aç (yardım)", "rehber", true));
 
         c = Category.KISAYOLLAR;
