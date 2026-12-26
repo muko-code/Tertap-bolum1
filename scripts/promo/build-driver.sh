@@ -17,5 +17,4 @@ javac --release 11 -encoding UTF-8 -classpath "$platform" -d "$out/classes" scri
 "$tools/aapt2" link -I "$platform" --manifest "$out/AndroidManifest.xml" -o "$out/test.apk"
 zip -qj "$out/test.apk" "$out/classes.dex"
 "$tools/zipalign" -f 4 "$out/test.apk" "$out/aligned.apk"
-"$tools/apksigner" sign --ks "${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore" \
-    --ks-pass pass:android --out "$RUNNER_TEMP/promo-driver.apk" "$out/aligned.apk"
+mv "$out/aligned.apk" "$RUNNER_TEMP/promo-driver-unsigned.apk"
