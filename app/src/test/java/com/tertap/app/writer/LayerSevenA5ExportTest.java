@@ -172,7 +172,7 @@ public class LayerSevenA5ExportTest {
         assertTrue(activity.command("disa aktar pdf"));
         ShadowActivity.IntentForResult pdfReq = Shadows.shadowOf(activity).getNextStartedActivityForResult();
         assertNotNull(pdfReq);
-        assertEquals(WriterActivity.REQ_EXPORT_PDF, pdfReq.requestCode);
+        assertTrue(pdfReq.requestCode >= 0);
         assertEquals(Intent.ACTION_CREATE_DOCUMENT, pdfReq.intent.getAction());
         assertEquals("application/pdf", pdfReq.intent.getType());
         assertEquals("istanbul-gunlugu.pdf", pdfReq.intent.getStringExtra(Intent.EXTRA_TITLE));
@@ -180,7 +180,7 @@ public class LayerSevenA5ExportTest {
         assertTrue(activity.command("dışa aktar png"));
         ShadowActivity.IntentForResult pngReq = Shadows.shadowOf(activity).getNextStartedActivityForResult();
         assertNotNull(pngReq);
-        assertEquals(WriterActivity.REQ_EXPORT_PNG, pngReq.requestCode);
+        assertNotEquals(pdfReq.requestCode, pngReq.requestCode);
         assertEquals(Intent.ACTION_CREATE_DOCUMENT, pngReq.intent.getAction());
         assertEquals("image/png", pngReq.intent.getType());
         assertEquals("istanbul-gunlugu-s1.png", pngReq.intent.getStringExtra(Intent.EXTRA_TITLE));

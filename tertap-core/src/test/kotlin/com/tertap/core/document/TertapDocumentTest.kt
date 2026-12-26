@@ -1,5 +1,7 @@
 package com.tertap.core.document
 
+import com.tertap.core.editor.ParagraphAlign
+import com.tertap.core.editor.ParagraphFormat
 import com.tertap.core.text.TurkishTextRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,6 +12,31 @@ import org.junit.Test
 import java.text.Normalizer
 
 class TertapDocumentTest {
+
+    @Test
+    fun paragraphFormatsFollowSplicesIncludingUndoRedoAndComposition() {
+        val doc = TertapDocument.fromText("abc\naynı\naynı")
+        val center = ParagraphFormat(ParagraphAlign.CENTER, true)
+        val right = ParagraphFormat(ParagraphAlign.RIGHT)
+        val left = ParagraphFormat(ParagraphAlign.LEFT)
+        val initial = listOf(center, right, left)
+        doc.setParagraphFormats(initial)
+        doc.insert(1, "\n")
+        assertEquals(listOf(center, ParagraphFormat.DEFAULT, right, left), doc.paragraphFormats)
+        doc.undo()
+        assertEquals(initial, doc.paragraphFormats)
+        doc.delete(0, doc.paragraphStart(1))
+        assertEquals(listOf(right, left), doc.paragraphFormats)
+        doc.undo()
+        assertEquals(initial, doc.paragraphFormats)
+        doc.redo()
+        assertEquals(listOf(right, left), doc.paragraphFormats)
+        doc.updateComposingPreview(0, 0, "önce\n")
+        assertEquals(listOf(ParagraphFormat.DEFAULT, right, left), doc.paragraphFormats)
+        doc.discardComposingPreview()
+        assertEquals(listOf(right, left), doc.paragraphFormats)
+    }
+
 
     @Test
     fun nfdInsertIsStoredAsNfcAndCombiningMarkMergesIntoBaseLetter() {

@@ -1,0 +1,23 @@
+Tertap — Termux Extra Keys
+
+Copyright (C) The Termux project contributors
+https://github.com/termux/termux-app
+https://github.com/termux/termux-app/graphs/contributors
+SPDX-License-Identifier: GPL-3.0-only
+https://www.gnu.org/licenses/gpl-3.0.html
+
+Tertap adapts the Termux Extra Keys toolbar and drawer from Termux for Android.
+The original toolbar layout is app/src/main/res/layout/view_terminal_toolbar_extra_keys.xml.
+The upstream grid was com.termux.shared.termux.extrakeys.ExtraKeysView, covered
+by the GPL-3.0-only exception for the Termux-specific code in termux-shared.
+The source snapshot used here is muko-code/Tertap at
+dd3afbaf82e537f51f30cf5e712a2acc398632fd.
+
+Tertap uses the Android GridLayout directly. WriterBar and TertapKeyAction
+supply the two rows of writing commands, their order and their actions.
+Tertap handles Back through the AndroidX dispatcher. The terminal emulator,
+shell and native bootstrap are not included.
+
+See LICENSE.md for the GNU GPLv3 license and Tertap change notice.
+The Roboto Serif font license and Turkish hyphenation notice are packaged
+as assets/fonts/OFL.txt and assets/hyph-tr.NOTICE respectively.

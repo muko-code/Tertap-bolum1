@@ -23,6 +23,7 @@ import android.widget.TextView;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.widget.NestedScrollView;
 import com.tertap.app.R;
 import java.util.ArrayList;
@@ -59,8 +60,10 @@ final class CommandGuideSheet extends Dialog {
         }
 
         @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int available = MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED
+                ? maxHeightPx : MeasureSpec.getSize(heightMeasureSpec);
             int capped = maxHeightPx > 0
-                ? MeasureSpec.makeMeasureSpec(maxHeightPx, MeasureSpec.AT_MOST)
+                ? MeasureSpec.makeMeasureSpec(Math.min(available, maxHeightPx), MeasureSpec.AT_MOST)
                 : heightMeasureSpec;
             super.onMeasure(widthMeasureSpec, capped);
         }
@@ -296,9 +299,9 @@ final class CommandGuideSheet extends Dialog {
         root.addView(panel, panelLp);
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()
-                | WindowInsetsCompat.Type.displayCutout());
-            scrollContent.setPadding(0, 0, 0, baseBottomPad + nav.bottom);
+            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
             relayoutPanel();
             return insets;
         });
@@ -316,6 +319,7 @@ final class CommandGuideSheet extends Dialog {
 
         Window window = getWindow();
         if (window != null) {
+            WindowCompat.setDecorFitsSystemWindows(window, false);
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
             window.setGravity(Gravity.BOTTOM);
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));

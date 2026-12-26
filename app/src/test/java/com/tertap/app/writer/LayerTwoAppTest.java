@@ -113,7 +113,7 @@ public class LayerTwoAppTest {
         assertEquals("Bilet cebimdeydi.", activity.book.page().lines.get(0).text);
     }
 
-    @Test public void gonderTertapBuildsFileProviderShareIntentWithReadableFilename() {
+    @Test public void gonderTertapBuildsFileProviderShareIntentWithReadableFilename() throws Exception {
         launch();
         Book book = new Book("Kitap Adı");
         activity.open(book, -1, 0, false);
@@ -139,6 +139,32 @@ public class LayerTwoAppTest {
 
         File staged = new File(new File(activity.getCacheDir(), "shared"), "Kitap_Adi.tertap");
         assertTrue(staged.isFile());
+        assertEquals("", TertapSerializer.deserialize(java.nio.file.Files.readAllBytes(staged.toPath())).getDeviceId());
+        assertFalse(activity.store.sessions().deviceId().isEmpty());
+    }
+
+    @Test public void exportAfterRecreationUsesTheRequestedBookWithoutDeviceId() throws Exception {
+        launch();
+        Book target = activity.library.createBook("Dışa aktarılan");
+        activity.open(activity.library.createBook("Diğer kitap"), 0, 0, false);
+        activity.requestExportDocument(target);
+        int code = Shadows.shadowOf(activity).getNextStartedActivityForResult().requestCode;
+        controller.recreate();
+        activity = controller.get();
+        Uri uri = Uri.parse("content://documents/output.tertap");
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        Shadows.shadowOf(activity.getContentResolver()).registerOutputStream(uri, out);
+        assertTrue(activity.getActivityResultRegistry().dispatchResult(code, android.app.Activity.RESULT_OK,
+            new Intent().setData(uri)));
+        TertapFile exported = TertapSerializer.deserialize(out.toByteArray());
+        assertEquals(target.id, exported.getDocumentId());
+        assertEquals("", exported.getDeviceId());
+    }
+
+    private Uri contentUri(File file) throws Exception {
+        Uri uri = Uri.parse("content://documents/" + file.getName());
+        Shadows.shadowOf(activity.getContentResolver()).registerInputStream(uri, new java.io.FileInputStream(file));
+        return uri;
     }
 
     @Test public void actionViewImportsValidTertapAndProtectsAgainstConflicts() throws Exception {
@@ -158,7 +184,10 @@ public class LayerTwoAppTest {
             out.write(TertapSerializer.serialize(external));
         }
 
-        Intent viewIntent = new Intent(Intent.ACTION_VIEW, Uri.fromFile(incoming));
+        assertFalse(activity.handleViewIntent(new Intent(Intent.ACTION_VIEW, Uri.fromFile(incoming))));
+        assertFalse(activity.handleViewIntent(new Intent(Intent.ACTION_VIEW)
+            .setDataAndType(Uri.parse("content://documents/other.json"), "application/json")));
+        Intent viewIntent = new Intent(Intent.ACTION_VIEW, contentUri(incoming));
         assertTrue(activity.handleViewIntent(viewIntent));
         assertNotNull(activity.book);
         assertEquals("ext-doc-1", activity.book.id);
@@ -179,7 +208,10 @@ public class LayerTwoAppTest {
         try (FileOutputStream out = new FileOutputStream(incoming2)) {
             out.write(TertapSerializer.serialize(conflicting));
         }
-        assertTrue(activity.handleViewIntent(new Intent(Intent.ACTION_VIEW, Uri.fromFile(incoming2))));
+        Uri opaque = Uri.parse("content://documents/1234");
+        Shadows.shadowOf(activity.getContentResolver()).registerInputStream(opaque, new java.io.FileInputStream(incoming2));
+        assertTrue(activity.handleViewIntent(new Intent(Intent.ACTION_VIEW)
+            .setDataAndType(opaque, "application/vnd.tertap+json")));
         assertNotEquals("ext-doc-1", activity.book.id);
         assertEquals("Farklı içerik!", activity.book.page().lines.get(0).text);
         // Original book is still intact in library.
@@ -192,7 +224,7 @@ public class LayerTwoAppTest {
         try (FileOutputStream out = new FileOutputStream(corrupt)) {
             out.write("{broken".getBytes(StandardCharsets.UTF_8));
         }
-        assertFalse(activity.handleViewIntent(new Intent(Intent.ACTION_VIEW, Uri.fromFile(corrupt))));
+        assertFalse(activity.handleViewIntent(new Intent(Intent.ACTION_VIEW, contentUri(corrupt))));
     }
 
     @Test public void backupRecoveryRestoresDamagedPrimaryOnAppLaunch() throws Exception {

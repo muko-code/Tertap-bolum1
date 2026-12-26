@@ -1,5 +1,7 @@
 package com.tertap.core.document
 
+import com.tertap.core.editor.ParagraphFormat
+
 import com.tertap.core.text.Graphemes
 import com.tertap.core.text.TurkishTextRules
 import java.util.ArrayDeque
@@ -29,6 +31,14 @@ class TertapDocument @JvmOverloads constructor(
     val maxUndo: Int = DEFAULT_MAX_UNDO,
 ) {
     private val paragraphs = ArrayList<StyledParagraph>()
+    private val formats = ArrayList<ParagraphFormat>()
+    val paragraphFormats: List<ParagraphFormat> = Collections.unmodifiableList(formats)
+
+    fun setParagraphFormats(values: List<ParagraphFormat>) {
+        val rows = List(paragraphCount) { values.getOrElse(it) { ParagraphFormat.DEFAULT } }
+        formats.clear()
+        formats.addAll(rows)
+    }
     private val past = ArrayDeque<EditOp>()
     private val future = ArrayDeque<EditOp>()
 
@@ -54,6 +64,7 @@ class TertapDocument @JvmOverloads constructor(
         require(maxUndo > 0) { "maxUndo must be positive" }
         initial.mapTo(paragraphs) { it.normalized() }
         if (paragraphs.isEmpty()) paragraphs.add(StyledParagraph.EMPTY)
+        setParagraphFormats(emptyList())
     }
 
     // ------------------------------------------------------------------ reading
@@ -174,7 +185,8 @@ class TertapDocument @JvmOverloads constructor(
         for (k in 0 until created.size - 1) caret += created[k].length + 1
         caret += caretInLast
 
-        val op = InsertOp(offset, clean, runStyle, caret, ParagraphSplice(index, listOf(old), created))
+        val op = InsertOp(offset, clean, runStyle, caret, ParagraphSplice(index, listOf(old), created,
+            keepLast = local == 0 && !old.isEmpty))
         record(op)
         return op
     }
@@ -196,7 +208,8 @@ class TertapDocument @JvmOverloads constructor(
             a.slice(0, start - paragraphStart(first)) + b.slice(end - paragraphStart(last), b.length)
         ).normalized()
         val deleted = text(start, end)
-        val op = DeleteOp(start, end, deleted, ParagraphSplice(first, ArrayList(paragraphs.subList(first, last + 1)), listOf(merged)))
+        val op = DeleteOp(start, end, deleted, ParagraphSplice(first, ArrayList(paragraphs.subList(first, last + 1)), listOf(merged),
+            keepLast = start == paragraphStart(first) && end == paragraphStart(last)))
         record(op)
         return op
     }
@@ -309,7 +322,7 @@ class TertapDocument @JvmOverloads constructor(
     fun discardComposingPreview(): Boolean {
         val op = composingPreviewOp ?: return false
         composingPreviewOp = null
-        op.undo(paragraphs)
+        op.undo(paragraphs, formats)
         changed()
         return true
     }
@@ -326,7 +339,7 @@ class TertapDocument @JvmOverloads constructor(
         check(transactionDepth == 0) { "Cannot undo inside a transaction" }
         commitComposingPreview()
         val op = past.poll() ?: return null
-        op.undo(paragraphs)
+        op.undo(paragraphs, formats)
         future.push(op)
         changed()
         return op
@@ -337,7 +350,7 @@ class TertapDocument @JvmOverloads constructor(
         check(transactionDepth == 0) { "Cannot redo inside a transaction" }
         commitComposingPreview()
         val op = future.poll() ?: return null
-        op.redo(paragraphs)
+        op.redo(paragraphs, formats)
         past.push(op)
         changed()
         return op
@@ -395,7 +408,7 @@ class TertapDocument @JvmOverloads constructor(
 
     private fun record(op: EditOp) {
         if (capturingPreview) {
-            op.redo(paragraphs)
+            op.redo(paragraphs, formats)
             previewOps.add(op)
             changed()
             return
@@ -403,7 +416,7 @@ class TertapDocument @JvmOverloads constructor(
         if (composingPreviewOp != null) {
             commitComposingPreview()
         }
-        op.redo(paragraphs)
+        op.redo(paragraphs, formats)
         future.clear()
         if (transactionDepth > 0) transactionOps.add(op) else push(op)
         changed()

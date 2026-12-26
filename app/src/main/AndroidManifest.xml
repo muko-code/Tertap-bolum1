@@ -1,9 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
-
-    <!-- Tertap has no IPC, background components or runtime permissions. -->
-    <permission tools:node="removeAll" />
-    <uses-permission tools:node="removeAll" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
         android:allowBackup="false"
@@ -13,10 +8,6 @@
         android:supportsRtl="false"
         android:theme="@style/Theme.TertapActivity.DayNight.NoActionBar">
         <provider
-            android:name="androidx.startup.InitializationProvider"
-            android:authorities="${applicationId}.androidx-startup"
-            tools:node="remove" />
-        <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"
@@ -25,13 +16,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/tertap_file_paths" />
         </provider>
-        <receiver tools:node="removeAll" />
-        <service tools:node="removeAll" />
 
         <activity
             android:name="com.tertap.app.TertapActivity"
             android:exported="true"
-            android:enableOnBackInvokedCallback="false"
             android:launchMode="singleTop"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize">
             <intent-filter>
@@ -43,11 +31,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="content" />
-                <data android:scheme="file" />
                 <data android:host="*" />
-                <data android:mimeType="*/*" />
                 <data android:pathPattern=".*\\.tertap" />
                 <data android:pathPattern=".*\\..*\\.tertap" />
                 <data android:pathPattern=".*\\..*\\..*\\.tertap" />
@@ -58,12 +43,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="content" />
                 <data android:mimeType="application/vnd.tertap+json" />
-                <data android:mimeType="application/octet-stream" />
-                <data android:mimeType="application/json" />
-                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
     </application>

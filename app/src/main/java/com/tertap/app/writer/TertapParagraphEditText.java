@@ -7,13 +7,14 @@ import android.text.*;
 import android.text.style.*;
 import android.view.*;
 import android.view.inputmethod.*;
-import android.widget.EditText;
+import androidx.appcompat.widget.AppCompatEditText;
+import android.graphics.text.LineBreaker;
 import com.tertap.core.text.TurkishTextRules;
 import com.tertap.core.typography.FontState;
 import com.tertap.core.typography.TertapTypography;
 import static com.tertap.app.writer.Book.*;
 
-public final class TertapParagraphEditText extends EditText {
+public final class TertapParagraphEditText extends AppCompatEditText {
     interface Host {
         void cursor(TertapParagraphEditText field);
         void changed(TertapParagraphEditText field, String value, int oldCursor, int newCursor);
@@ -88,12 +89,12 @@ public final class TertapParagraphEditText extends EditText {
         setGravity(Gravity.TOP | (align == Align.C ? Gravity.CENTER_HORIZONTAL :
             align == Align.R ? Gravity.RIGHT : Gravity.LEFT));
         if (Build.VERSION.SDK_INT >= 23) {
-            setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
+            setBreakStrategy(LineBreaker.BREAK_STRATEGY_SIMPLE);
             setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         }
         if (Build.VERSION.SDK_INT >= 26) {
-            setJustificationMode(align == Align.J ? Layout.JUSTIFICATION_MODE_INTER_WORD :
-                Layout.JUSTIFICATION_MODE_NONE);
+            setJustificationMode(align == Align.J ? LineBreaker.JUSTIFICATION_MODE_INTER_WORD :
+                LineBreaker.JUSTIFICATION_MODE_NONE);
         }
         Editable e = getText();
         // Remove only spans owned by this editor, never composing spans.

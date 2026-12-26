@@ -7,6 +7,8 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
--dontobfuscate
-#-renamesourcefileattribute SourceFile
-#-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+-keepattributes SourceFile,LineNumberTable
+
+# Preserve the class-relative lookup of /tertap/hyph-tr.pat.txt.
+-keep class com.tertap.core.editor.TurkishHyphenationEngine { *; }

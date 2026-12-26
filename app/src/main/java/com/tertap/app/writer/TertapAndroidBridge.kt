@@ -54,15 +54,7 @@ internal object TertapAndroidBridge {
         var globalIndex = 0
         for (page in book.pages) {
             for (p in page.lines) {
-                val preservedPara = preserved?.document?.takeIf { globalIndex < it.paragraphCount }
-                    ?.paragraph(globalIndex)
-                val styled = if (preservedPara != null && preservedPara.text == p.text) {
-                    preservedPara
-                } else {
-                    StyledParagraph.plain(p.text)
-                }
-                paragraphs.add(styled)
-
+                paragraphs.add(p.styled)
                 val pExtra = LinkedHashMap<String, JsonValue>()
                 preserved?.paragraphExtra(globalIndex)?.let { pExtra.putAll(it) }
                 pExtra[EXTRA_ALIGN] = JsonValue.Str(p.align.name)
@@ -136,7 +128,7 @@ internal object TertapAndroidBridge {
                 currentPageId = effectivePageId
                 currentLines = ArrayList()
             }
-            currentLines.add(Book.Paragraph(sp.text, align, indent))
+            currentLines.add(Book.Paragraph(sp, align, indent))
         }
         if (currentLines != null && currentPageId != null) {
             book.pages.add(Book.Page(currentPageId, currentLines))
@@ -254,7 +246,7 @@ internal object TertapAndroidBridge {
     @JvmStatic
     @Throws(IOException::class)
     fun exportToUri(context: Context, uri: Uri, file: TertapFile) {
-        val bytes = TertapSerializer.serialize(file)
+        val bytes = TertapSerializer.serialize(file.copy(deviceId = ""))
         val out = context.contentResolver.openOutputStream(uri, "wt")
             ?: throw IOException("Hedef dosya açılamadı")
         out.use { stream ->
@@ -300,7 +292,7 @@ internal object TertapAndroidBridge {
         }
         val fileName = TertapFileFormat.safeShareFileName(file.title)
         val staged = File(shareDir, fileName)
-        val bytes = TertapSerializer.serialize(file)
+        val bytes = TertapSerializer.serialize(file.copy(deviceId = ""))
         FileOutputStream(staged).use { out ->
             out.write(bytes)
             out.flush()

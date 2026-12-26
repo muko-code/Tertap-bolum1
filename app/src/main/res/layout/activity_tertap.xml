@@ -1,4 +1,4 @@
-<com.tertap.app.writer.WriterRootView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/activity_tertap_root_view"
     android:layout_width="match_parent"
@@ -37,7 +37,7 @@
                 <LinearLayout
                     android:id="@+id/status_row"
                     android:layout_width="match_parent"
-                    android:layout_height="24dp"
+                    android:layout_height="48dp"
                     android:gravity="center_vertical"
                     android:paddingLeft="4dp"
                     android:paddingRight="4dp"
@@ -82,8 +82,8 @@
                     android:orientation="horizontal">
                     <ImageButton
                         android:id="@+id/settings_button"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:src="@drawable/ic_settings"
                         android:background="@null"
                         android:contentDescription="@string/action_open_settings"
@@ -109,6 +109,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/toggle_keyboard_button"
+                        android:minHeight="48dp"
                         style="@style/TertapActivity.Drawer.ButtonBarStyle.Dark"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -124,6 +125,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/new_session_button"
+                        android:minHeight="48dp"
                         style="@style/TertapActivity.Drawer.ButtonBarStyle.Dark"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -157,4 +159,4 @@
         android:layout_height="1dp"
         android:background="@android:color/transparent" />
 
-</com.tertap.app.writer.WriterRootView>
+</LinearLayout>

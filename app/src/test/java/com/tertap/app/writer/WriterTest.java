@@ -36,6 +36,44 @@ public class WriterTest {
         return activity.editorView.onCreateInputConnection(new EditorInfo());
     }
 
+    @Test public void styledRunsSurviveEditingFormattingAndExport() {
+        com.tertap.core.document.RunStyle bold = com.tertap.core.document.RunStyle.BOLD;
+        b.page().lines.set(0, new Paragraph(com.tertap.core.document.StyledParagraph.plain("İz", bold), Align.R, true));
+        activity.open(b, 0, 0, false);
+        InputConnection input = ic();
+        input.setSelection(2, 2);
+        input.commitText("ler", 1);
+        activity.key(7);
+        input.commitText("\n", 1);
+        assertEquals(bold, b.page().lines.get(0).styled.styleAt(1));
+        assertEquals(Align.R, b.page().lines.get(0).align);
+        assertFalse(b.page().lines.get(0).indent);
+        assertEquals(bold, activity.store.externalCopy(b, activity.fontMode)
+            .getDocument().paragraph(0).styleAt(1));
+        assertEquals(2, activity.editorView.getDocument().getParagraphFormats().size());
+    }
+
+    @Test public void backClosesDrawerThenSelectionWithoutLeavingEditor() {
+        InputConnection input = ic();
+        input.commitText("Seçim", 1);
+        input.setSelection(0, 4);
+        assertTrue(activity.editorView.getHasSelection());
+        activity.getOnBackPressedDispatcher().onBackPressed();
+        assertFalse(activity.editorView.getHasSelection());
+        activity.drawer.openDrawer(androidx.core.view.GravityCompat.START, false);
+        activity.getOnBackPressedDispatcher().onBackPressed();
+        assertFalse(activity.isFinishing());
+    }
+
+    @Test public void backDismissesCommandPageAndLicensesOpenFromCommand() {
+        activity.bar.pager.setCurrentItem(1, false);
+        activity.getOnBackPressedDispatcher().onBackPressed();
+        assertEquals(0, activity.bar.pager.getCurrentItem());
+        assertFalse(activity.isFinishing());
+        assertTrue(activity.command("lisans"));
+        assertTrue(org.robolectric.shadows.ShadowDialog.getLatestDialog().isShowing());
+    }
+
     @Test public void splitJoinUndo() {
         InputConnection input = ic();
         input.commitText("abcç", 1);

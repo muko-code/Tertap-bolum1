@@ -16,8 +16,8 @@ public class TurkishHyphenatorTest {
     private static TurkishLineBreaker breaker;
 
     @BeforeClass public static void readAsset() throws Exception {
-        File file = new File("src/main/assets/hyph-tr.pat.txt");
-        if (!file.exists()) file = new File("app", file.getPath());
+        File file = new File("../tertap-core/src/main/resources/tertap/hyph-tr.pat.txt");
+        if (!file.exists()) file = new File("tertap-core/src/main/resources/tertap/hyph-tr.pat.txt");
         List<String> patterns = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
         assertEquals(597, patterns.size());
         for (char letter : "çğıöşü".toCharArray()) assertTrue(patterns.toString().indexOf(letter) >= 0);

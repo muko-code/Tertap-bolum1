@@ -1,9 +1,10 @@
 package com.tertap.app.writer;
 
+import com.tertap.core.document.StyledParagraph;
 import java.util.*;
 import java.util.regex.Pattern;
 
-final class Book {
+public final class Book {
     enum Status { ACTIVE, COMPLETED }
     enum Type { BODY, H1, H2, DIVIDER }
     enum Align { J, L, C, R }
@@ -59,6 +60,7 @@ final class Book {
     // Immutable so that undo and queued writes can share unchanged paragraphs.
     static final class Paragraph {
         private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]+(?:['’][\\p{L}\\p{N}]+)*");
+        final StyledParagraph styled;
         final String text;
         final Type type;
         final Align align;
@@ -68,7 +70,12 @@ final class Book {
         Paragraph(String text) { this(text, Align.J, false); }
 
         Paragraph(String text, Align align, boolean indent) {
-            this.text = com.tertap.core.text.TurkishTextRules.nfc(text);
+            this(StyledParagraph.plain(com.tertap.core.text.TurkishTextRules.nfc(text)), align, indent);
+        }
+
+        Paragraph(StyledParagraph styled, Align align, boolean indent) {
+            this.styled = styled;
+            this.text = styled.getText();
             type = this.text.startsWith("## ") ? Type.H2 : this.text.startsWith("# ") ? Type.H1 :
                 this.text.equals("---") ? Type.DIVIDER : Type.BODY;
             this.align = align;
