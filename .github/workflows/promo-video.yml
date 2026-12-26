@@ -28,7 +28,11 @@ jobs:
           test -r /dev/kvm && test -w /dev/kvm
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg python3-pil
-      - uses: android-actions/setup-android@v3
+      - name: Setup Android SDK
+        run: |
+          SDK_BIN="$(dirname "$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager -type f | head -n 1)")"
+          echo "$SDK_BIN" >> "$GITHUB_PATH"
+          yes | "$SDK_BIN/sdkmanager" --licenses > /dev/null || true
       - name: Build Tertap and the separate UI driver
         run: |
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
