@@ -1,0 +1,12 @@
+{
+    "name": "tertap-promo",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "render": "node render.mjs"
+    },
+    "dependencies": {
+        "@fontsource-variable/manrope": "5.2.6",
+        "playwright": "1.58.2"
+    }
+}
