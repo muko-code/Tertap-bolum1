@@ -1,0 +1,83 @@
+name: Tertap Release AAB
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Restore upload keystore
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          : "${KEYSTORE_BASE64:?Missing KEYSTORE_BASE64}"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > app/release-upload.jks
+          test -s app/release-upload.jks
+
+      - name: Build and verify signed release bundle
+        shell: bash
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set +x
+          set -euo pipefail
+          : "${KEYSTORE_PASSWORD:?Missing KEYSTORE_PASSWORD}"
+          : "${KEY_PASSWORD:?Missing KEY_PASSWORD}"
+          : "${KEY_ALIAS:?Missing KEY_ALIAS}"
+
+          # Configure only this Gradle invocation without writing passwords to disk.
+          cat > "$RUNNER_TEMP/sign-release.init.gradle" <<'GRADLE'
+          gradle.beforeProject { project ->
+              if (project.path != ':app') return
+              project.pluginManager.withPlugin('com.android.application') {
+                  project.androidComponents.finalizeDsl { android ->
+                      def upload = android.signingConfigs.create('ciUpload')
+                      upload.storeFile = project.file('release-upload.jks')
+                      upload.storeType = 'JKS'
+                      upload.storePassword = System.getenv('KEYSTORE_PASSWORD')
+                      upload.keyAlias = System.getenv('KEY_ALIAS')
+                      upload.keyPassword = System.getenv('KEY_PASSWORD')
+                      android.buildTypes.getByName('release').signingConfig = upload
+                  }
+              }
+          }
+          GRADLE
+
+          ./gradlew bundleRelease --no-daemon --no-configuration-cache \
+            --init-script "$RUNNER_TEMP/sign-release.init.gradle"
+          jarsigner -verify -strict -keystore app/release-upload.jks \
+            -storetype JKS -storepass:env KEYSTORE_PASSWORD \
+            app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+
+      - name: Remove temporary signing files
+        if: always()
+        shell: bash
+        run: |
+          set +x
+          rm -f -- app/release-upload.jks "$RUNNER_TEMP/sign-release.init.gradle"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tertap-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
