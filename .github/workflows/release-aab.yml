@@ -70,7 +70,7 @@ jobs:
             /, trustedCertEntry,/ { print "trustedCertEntry" }
             /, SecretKeyEntry,/ { print "SecretKeyEntry" }
           '
-          ./gradlew bundleRelease --no-daemon --no-configuration-cache --init-script "$RUNNER_TEMP/sign-release.init.gradle" --stacktrace
+          ./gradlew bundleRelease assembleRelease --no-daemon --no-configuration-cache --init-script "$RUNNER_TEMP/sign-release.init.gradle" --stacktrace
           jarsigner -verify -strict -keystore app/release-upload.jks \
             -storetype JKS -storepass:env KEYSTORE_PASSWORD \
             app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
@@ -86,4 +86,10 @@ jobs:
         with:
           name: Tertap-release-aab
           path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tertap-release-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
