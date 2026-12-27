@@ -1,0 +1,45 @@
+TERTAP GİZLİLİK POLİTİKASI
+
+Uygulama Adı: Tertap
+Geliştirici: MukoSanŞeker
+Lisans: GNU GPLv3 (Açık Kaynak)
+Son Güncelleme: 27 Aralık 2026
+
+ÖZET
+Tertap tamamen çevrimdışı çalışan, reklamsız, hesapsız ve açık kaynaklı bir yazma uygulamasıdır. Hiçbir kişisel verinizi toplamaz, işlemez, saklamaz veya üçüncü taraflarla paylaşmaz.
+
+1. VERİ TOPLAMA VE PAYLAŞIM
+Tertap; ad, e-posta, konum, cihaz kimliği, reklam kimliği, kullanım istatistiği, analitik verisi veya çökme raporu dahil olmak üzere hiçbir kişisel ya da teknik veriyi toplamaz.
+- Uygulamada kullanıcı hesabı, oturum açma veya bulut senkronizasyonu bulunmaz.
+- Reklam ağı, üçüncü taraf analitik aracı veya izleme yazılımı (SDK) içermez.
+- Veri toplanmadığı için üçüncü taraflarla paylaşılan, aktarılan veya satılan hiçbir veri yoktur.
+
+2. ÇEVRİMDIŞI ÇALIŞMA VE YEREL DEPOLAMA
+Tertap içinde oluşturduğunuz tüm kitaplar, sayfalar, raflar, bölüm başlıkları ve uygulama ayarları yalnızca kendi cihazınızın yerel depolama alanında saklanır. Yazdığınız metinler geliştirici sunucularına veya başka bir uzak sunucuya gönderilmez.
+
+3. KULLANICI İSTEĞİYLE DIŞA AKTARIM VE PAYLAŞIM
+Uygulama içinden PDF, görsel (PNG) veya metin dışa aktarmayı ya da paylaşmayı seçtiğinizde, ilgili dosya yalnızca cihazınızda oluşturulur ve Android'in sistem paylaşım/dosya arayüzü üzerinden yalnızca sizin seçtiğiniz konuma veya uygulamaya aktarılır. Bu işlemler üzerinde geliştiricinin hiçbir erişimi yoktur.
+
+4. CİHAZ İZİNLERİ
+Tertap yalnızca temel yazma, yerel kayıt ve kullanıcı tarafından başlatılan dışa aktarma/paylaşım işlevleri için gerekli asgari sistem yeteneklerini kullanır. Kamera, mikrofon, rehber, konum, arama kaydı veya arka plan izleme izinleri talep edilmez.
+
+5. VERİ SAKLAMA VE SİLME
+Tüm içeriklerinizin denetimi tamamen sizdedir. Verilerinizi dilediğiniz zaman aşağıdaki yollarla kalıcı olarak silebilirsiniz:
+- Uygulama içindeki silme komutları veya arayüz seçenekleriyle tek tek kitap ve rafları silerek,
+- Android cihaz ayarlarından Uygulamalar > Tertap > Depolama > Verileri temizle seçeneğini kullanarak,
+- Uygulamayı cihazınızdan kaldırarak (kaldırma işlemi uygulama içi tüm yerel verileri siler; dışa aktarıp cihazınıza ayrıca kaydettiğiniz PDF/dosyalar sizin kontrolünüzde kalır).
+
+6. ÇOCUKLARIN GİZLİLİĞİ
+Tertap hiçbir kullanıcıdan herhangi bir kişisel veri toplamadığı için 13 yaş altındaki çocuklar (veya ilgili ülkedeki dijital rıza yaşının altındaki kullanıcılar) dahil olmak üzere çocuklara ait hiçbir kişisel bilgi toplamaz, saklamaz veya paylaşmaz.
+
+7. AÇIK KAYNAK ŞEFFAFLIĞI
+Tertap, GNU Genel Kamu Lisansı v3 (GPLv3) altında açık kaynak olarak geliştirilmektedir. Uygulamanın veri toplamadığını ve çevrimdışı çalıştığını doğrudan kaynak kodundan inceleyebilirsiniz:
+https://github.com/muko-code/Tertap-bolum1
+
+8. POLİTİKA DEĞİŞİKLİKLERİ VE İLETİŞİM
+Gelecek sürümlerde uygulamanın veri işleme yaklaşımında herhangi bir değişiklik olursa, bu gizlilik politikası güncellenir ve yeni tarih sayfanın üst kısmında belirtilir.
+
+Gizlilik politikası veya uygulama hakkında sorularınız için bizimle iletişime geçebilirsiniz:
+- E-posta: muko@sanseker.net
+- GitHub Deposu: https://github.com/muko-code/Tertap-bolum1
+- Web Politika Sayfası (TR / EN): https://muko-code.github.io/Tertap-bolum1/

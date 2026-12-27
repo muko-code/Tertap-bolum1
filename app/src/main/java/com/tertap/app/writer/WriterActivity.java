@@ -1091,12 +1091,45 @@ public class WriterActivity extends AppCompatActivity {
         license.setText("Lisanslar ve kaynak kodu");
         license.setOnClickListener(v -> showLicenses());
         box.addView(license);
+        Button privacy = new Button(box.getContext());
+        privacy.setText("Gizlilik politikası");
+        privacy.setOnClickListener(v -> showPrivacyPolicy());
+        box.addView(privacy);
         dialog("Yazma ayarları").setView(scroll(box)).setPositiveButton("Tamam", (d,i) -> {
             prefs.edit().putString("defaultAuthor", TurkishTextRules.nfc(author.getText().toString().trim())).apply();
             if (selectedFont[0] != fontMode) setFontMode(selectedFont[0]);
             if (flexCheck.isChecked() != letterFlex) setLetterFlex(flexCheck.isChecked());
             zoom(slider.getProgress() + 10, check.isChecked());
         }).show();
+    }
+
+    private void showPrivacyPolicy() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        try (java.io.Reader reader = new java.io.InputStreamReader(
+                getAssets().open("gizlilik_politikasi.txt"), java.nio.charset.StandardCharsets.UTF_8)) {
+            StringBuilder text = new StringBuilder();
+            char[] buffer = new char[2048];
+            int count;
+            while ((count = reader.read(buffer)) != -1) text.append(buffer, 0, count);
+            TextView policy = library.label(text.toString(), 14);
+            policy.setTextIsSelectable(true);
+            box.addView(policy);
+        } catch (java.io.IOException error) {
+            box.addView(library.label("Gizlilik politikası okunamadı.", 14));
+        }
+        String url = "https://muko-code.github.io/Tertap-bolum1/";
+        TextView link = library.label("Web'de aç: " + url, 14);
+        link.setPaintFlags(link.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        link.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
+            } catch (android.content.ActivityNotFoundException | SecurityException error) {
+                android.widget.Toast.makeText(this, "Tarayıcı açılamadı.", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        box.addView(link);
+        dialog("Gizlilik politikası").setView(scroll(box)).setPositiveButton("Tamam", null).show();
     }
 
     private void showLicenses() {
