@@ -4,6 +4,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import com.tertap.core.document.RunStyle
 import com.tertap.core.document.StyledParagraph
+import com.tertap.core.editor.A5PrintSpec
 import com.tertap.core.editor.A5SourceParagraph
 import com.tertap.core.editor.PositionedRun
 import com.tertap.core.typography.FontMode
@@ -57,10 +58,34 @@ class PdfTypographyTest {
         assertEquals(gap, renderer.pdfRuns(word, gap))
     }
 
+    @Test fun pdfMarginsMirrorAcrossPagesAndLeaveTheFooterClear() {
+        val renderer = A5PageRenderer(RuntimeEnvironment.getApplication())
+        val snapshot = A5BookExportSnapshot("", "",
+            List(70) { A5SourceParagraph(StyledParagraph.plain("Göl kıyısında.")) }, 0, true, true)
+        val pdf = renderer.paginatePdf(snapshot)
+        val spec = pdf.spec
+        assertEquals(A5PrintSpec.DEFAULT.copy(marginTopPt = 43f, marginBottomPt = 58f,
+            marginInnerPt = 48f, marginOuterPt = 38f, maxLinesPerPage = 34), spec)
+        assertEquals(A5PrintSpec.DEFAULT, renderer.paginate(snapshot).spec)
+        assertEquals(34, pdf.pages.first().usedSlots)
+        assertEquals(48f, pdf.pages[0].marginLeftPt)
+        assertEquals(38f, pdf.pages[0].marginRightPt)
+        assertEquals(38f, pdf.pages[1].marginLeftPt)
+        assertEquals(48f, pdf.pages[1].marginRightPt)
+        val footer = renderer.pdfMeasurer.paintFor(RunStyle.NORMAL, spec.footerFontSizePt).fontMetrics
+        val footerTop = spec.footerBaselineYPt + footer.top
+        assertTrue(spec.footerBaselineYPt + footer.bottom < spec.pageHeightPt)
+        assertTrue(footerTop > spec.pageHeightPt - spec.marginBottomPt + spec.lineHeightPt)
+        for (page in pdf.pages) {
+            assertEquals(43f, page.lines.first().visualLine.topYPt)
+            assertTrue(page.lines.last().visualLine.bottomYPt <= spec.pageHeightPt - spec.marginBottomPt)
+        }
+    }
+
     @Test fun realJustifiedLinesRetainTheirTextAndWordOrigins() {
         val renderer = A5PageRenderer(RuntimeEnvironment.getApplication())
         val text = "yapıyorsun veremiyorum açılırken yapay sekmeler ".repeat(8).trim()
-        val result = renderer.paginate(A5BookExportSnapshot("", "",
+        val result = renderer.paginatePdf(A5BookExportSnapshot("", "",
             listOf(A5SourceParagraph(StyledParagraph.plain(text))), 0, true, true))
         var joined = false
         for (placed in result.pages.flatMap { it.lines }) {

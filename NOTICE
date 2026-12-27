@@ -1,4 +1,4 @@
-Tertap — Termux Extra Keys
+Tertap — Termux for Android
 
 Copyright (C) The Termux project contributors
 https://github.com/termux/termux-app
@@ -6,18 +6,41 @@ https://github.com/termux/termux-app/graphs/contributors
 SPDX-License-Identifier: GPL-3.0-only
 https://www.gnu.org/licenses/gpl-3.0.html
 
-Tertap adapts the Termux Extra Keys toolbar and drawer from Termux for Android.
-The original toolbar layout is app/src/main/res/layout/view_terminal_toolbar_extra_keys.xml.
-The upstream grid was com.termux.shared.termux.extrakeys.ExtraKeysView, covered
-by the GPL-3.0-only exception for the Termux-specific code in termux-shared.
-The source snapshot used here is muko-code/Tertap at
-dd3afbaf82e537f51f30cf5e712a2acc398632fd.
+Tertap is a modified version of Termux for Android. The source snapshot
+used here is muko-code/Tertap at dd3afbaf82e537f51f30cf5e712a2acc398632fd.
+The following parts of the Termux app and project template are retained
+or adapted in Tertap.
 
-Tertap uses the Android GridLayout directly. WriterBar and TertapKeyAction
-supply the two rows of writing commands, their order and their actions.
-Tertap handles Back through the AndroidX dispatcher. The terminal emulator,
-shell and native bootstrap are not included.
+Android interface (paths relative to app/src/main/res)
+- layout/activity_tertap.xml adapts the main activity layout, left drawer,
+  session list, drawer buttons and toolbar pager from activity_termux.xml.
+- layout/item_terminal_sessions_list.xml supplies the drawer row layout.
+  Tertap uses these rows for local shelves, books and chapters.
+- layout/view_terminal_toolbar_extra_keys.xml adapts the Termux Extra Keys
+  toolbar. The upstream grid was com.termux.shared.termux.extrakeys.ExtraKeysView.
+  That class falls under the GPL-3.0-only exception for Termux-specific
+  code in termux-shared. Tertap uses Android GridLayout directly.
+  WriterBar and TertapKeyAction provide the two rows of writing commands,
+  their order and their actions.
+- layout/view_terminal_toolbar_text_input.xml retains the toolbar input
+  field and keyboard action settings within Tertap's command line.
+- drawable/current_session.xml, drawable/session_background_selected.xml,
+  drawable/session_ripple.xml and drawable/ic_settings.xml supply the
+  session selection, touch feedback and settings artwork.
+- values/styles.xml, values/themes.xml, values-night/themes.xml and
+  values/colors.xml retain or adapt drawer button styles, themes and colors.
+  The settings action label in values/strings.xml is localized for Tertap.
 
-See LICENSE.md for the GNU GPLv3 license and Tertap change notice.
+Build and project configuration
+- Parts of app/src/main/AndroidManifest.xml, build.gradle, app/build.gradle,
+  settings.gradle, gradle.properties and app/proguard-rules.pro derive
+  from the Android project template. Tertap changes the application ID,
+  modules, dependencies, SDK configuration and packaging.
+- The Gradle wrapper (gradlew, gradlew.bat and gradle/wrapper/) was carried
+  over with its own license notices. The repository also retains .editorconfig,
+  .gitattributes, .gitignore and .github/dependabot.yml from the template.
+
+The terminal emulator, shell, termux-shared library and native bootstrap are
+not included. See LICENSE.md for the GNU GPLv3 and Tertap change notice.
 The Roboto Serif font license and Turkish hyphenation notice are packaged
 as assets/fonts/OFL.txt and assets/hyph-tr.NOTICE respectively.

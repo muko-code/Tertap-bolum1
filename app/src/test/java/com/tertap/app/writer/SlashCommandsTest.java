@@ -17,6 +17,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
@@ -45,19 +46,20 @@ public class SlashCommandsTest {
         activity.bar.pager.setCurrentItem(1, false);
         EditText input = activity.bar.input;
         input.requestFocus();
-        input.setText("diger kitap yeni Ay");
-        input.setSelection(5);
+        input.setText("yağmur");
+        input.setSelection(0);
         activity.findViewById(R.id.command_slash).performClick();
-        assertEquals("diger/ kitap yeni Ay", input.getText().toString());
-        assertEquals(6, input.getSelectionStart());
+        assertEquals("/yağmur", input.getText().toString());
+        assertEquals(1, input.getSelectionStart());
         assertTrue(input.hasFocus());
         assertEquals(1, activity.bar.pager.getCurrentItem());
         assertEquals("Komut Testi", activity.book.title);
+        input.setText("yeni diger>Ay");
         input.onEditorAction(EditorInfo.IME_ACTION_SEND);
         assertEquals("Ay", activity.book.title);
         activity.bar.pager.setCurrentItem(1, false);
         input.requestFocus();
-        input.setText("kitap yeni Gece");
+        input.setText("yeni Gece");
         input.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
         input.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
         assertEquals("Gece", activity.book.title);
@@ -82,24 +84,52 @@ public class SlashCommandsTest {
         assertSame(active, activity.book.pages.get(1));
     }
 
-    @Test public void invalidNamesAndMissingShelvesAreRejectedWithoutCreation() {
-        for (String name : new String[]{"", "Diğer", "DIGER", "A/B"}) {
+    @Test public void pathParserSeparatesShelfAndTitleWithoutChangingTextCommands() {
+        for (String sep : new String[]{">", " > ", " >", "> "}) {
+            for (String prefix : new String[]{"", "aç ", "AC ", "YENİ ", "sil "}) {
+                TertapCommandRegistry.Parsed parsed = TertapCommandRegistry.parse(
+                    prefix + "Kısa Öyküler" + sep + "Gece Notları");
+                assertEquals(prefix.isEmpty() ? "ac" : WriterActivity.normalize(prefix.trim()), parsed.head);
+                assertEquals("Kısa Öyküler", parsed.shelf);
+                assertEquals("Gece Notları", parsed.arg);
+            }
+            TertapCommandRegistry.Parsed move = TertapCommandRegistry.parse("TASI Babacan" + sep + "Şiirler");
+            assertEquals("tasi", move.head);
+            assertEquals("Şiirler", move.shelf);
+            assertEquals("Babacan", move.arg);
+            for (String prefix : new String[]{"", "aç "}) {
+                TertapCommandRegistry.Parsed list = TertapCommandRegistry.parse(prefix + "Romanlar" + sep);
+                assertEquals("kitaplar", list.head);
+                assertEquals("Romanlar", list.shelf);
+            }
+        }
+        assertEquals("a>b", TertapCommandRegistry.parse("değiştir a>b").arg);
+        assertEquals("a>b", TertapCommandRegistry.parse("bul a>b").arg);
+        assertEquals("a>b", TertapCommandRegistry.parse("/a>b").arg);
+        assertNull(TertapCommandRegistry.parse("taşı 2 5").shelf);
+    }
+
+    @Test public void invalidNamesAndRemovedCommandsHaveNoSideEffects() {
+        for (String name : new String[]{"", "Diğer", "DIGER", "A/B", "A>B"}) {
             assertFalse(activity.command("raf yeni " + name));
             assertFalse(activity.lastFeedback().isEmpty());
         }
-        assertFalse(activity.command("kitap yeni A/B"));
-        assertEquals("Rafta kitap açmak için: <raf>/ kitap yeni <ad>", activity.lastFeedback());
-        for (String line : new String[]{"Yok/", "Yok/kitap yeni Ay", "taşı Yok/", "tasi Yok/kitap Ay"}) {
+        for (String line : new String[]{"Yok>", "yeni Yok>Ay", "taşı > Yok", "tasi Ay>Yok", "sil Yok>Ay"}) {
             assertFalse(activity.command(line));
             assertEquals("Yok rafı bulunamadı · önce 'raf yeni Yok' yazın", activity.lastFeedback());
         }
         assertEquals(1, activity.library.shelves.ids().size());
-        assertEquals(1, activity.library.all().size());
         assertTrue(activity.command("raf yeni Kısa Öyküler"));
-        assertFalse(activity.command("RAF YENI KISA OYKULER"));
-        assertFalse(activity.command("Kısa Öyküler/ kitap yeni A/B"));
+        for (String line : new String[]{"RAF YENI KISA OYKULER", "raf", "raf Kısa Öyküler",
+                "kitap yeni Ay", "diger/ kitap yeni Ay", "diger/ kitap sil Ay", "taşı diger/",
+                "yeni diger>", "yeni diger>A>B", "yeni > Ay", "sil diger>", "taşı >"}) {
+            assertFalse(line, activity.command(line));
+        }
+        assertEquals(1, activity.library.all().size());
+        assertEquals(Shelves.OTHER, activity.library.shelves.shelfOf(activity.book));
         assertTrue(activity.command("raf yeni Raf 1"));
-        assertTrue(activity.command("Raf 1 / kitap yeni Göl"));
+        assertTrue(activity.command("yeni Raf 1 > Göl"));
+        assertTrue(activity.command("Raf 1 > Göl"));
         assertEquals("Göl", activity.book.title);
     }
 
@@ -107,53 +137,83 @@ public class SlashCommandsTest {
         Shelves shelves = activity.library.shelves;
         assertTrue(activity.command("raf yeni Kısa Öyküler"));
         String id = shelves.open;
-        assertTrue(activity.command("KISA OYKULER /KİTAP YENİ Gece Notları"));
+        assertTrue(activity.command("YENI KISA OYKULER>Gece Notları"));
         Book night = activity.book;
         assertEquals(id, shelves.shelfOf(night));
-        assertTrue(activity.command("kitap yeni Deniz"));
+        assertTrue(activity.command("yeni Deniz"));
         assertEquals(Shelves.OTHER, shelves.shelfOf(activity.book));
-        assertTrue(activity.command("kısa öyküler/"));
-        AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
-        assertEquals(1, list.getListView().getCount());
-        list.dismiss();
-        assertTrue(activity.command("kisa oykuler / gece notlari"));
+        for (String line : new String[]{"kısa öyküler>", "AC kisa oykuler >"}) {
+            assertTrue(activity.command(line));
+            AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+            assertEquals(1, list.getListView().getCount());
+            list.dismiss();
+        }
+        assertTrue(activity.command("aç kisa oykuler > gece notlari"));
         assertSame(night, activity.book);
-        assertTrue(activity.command("taşı diğer/"));
+        assertTrue(activity.command("taşı>diğer"));
         assertEquals(Shelves.OTHER, shelves.shelfOf(night));
         activity.desk();
-        assertTrue(activity.command("TASI Kisa Oykuler/kitap gece notlari"));
+        assertTrue(activity.command("TASI gece notlari>Kisa Oykuler"));
         assertEquals(id, shelves.shelfOf(night));
         assertNull(activity.book);
-        assertTrue(activity.command("diger/ Deniz"));
-        assertTrue(activity.command("taşı Diğer / kitap Gece Notları"));
+        assertTrue(activity.command("diger> Deniz"));
+        assertTrue(activity.command("taşı Gece Notları > Diğer"));
         assertEquals(Shelves.OTHER, shelves.shelfOf(night));
         assertEquals("Deniz", activity.book.title);
-        assertFalse(activity.command("taşı Kısa Öyküler/ kitap"));
-        assertTrue(activity.command("taşı Kısa Öyküler/"));
+        assertTrue(activity.command("taşı > Kısa Öyküler"));
         assertEquals(id, shelves.shelfOf(activity.book));
+    }
+
+    @Test public void pickerMovesOnlyTheRequestedBookAfterSelection() {
+        Shelves shelves = activity.library.shelves;
+        Book first = activity.book;
+        assertTrue(activity.command("raf yeni Şiirler"));
+        assertTrue(activity.command("yeni Babacan"));
+        Book active = activity.book;
+        assertTrue(activity.command("taşı"));
+        AlertDialog picker = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("Hangi rafa?", ((TextView) Shadows.shadowOf(picker).getCustomTitleView()).getText());
+        assertEquals("Diğer", picker.getListView().getItemAtPosition(1));
+        picker.cancel();
+        assertEquals(Shelves.OTHER, shelves.shelfOf(active));
+        assertTrue(activity.command("taşı Komut Testi"));
+        Shadows.shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(0);
+        assertEquals(shelves.find("siirler"), shelves.shelfOf(first));
+        assertSame(active, activity.book);
+        assertTrue(activity.command("tasi"));
+        Shadows.shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(0);
+        assertEquals(shelves.shelfOf(first), shelves.shelfOf(active));
+        assertTrue(activity.command("taşı"));
+        Shadows.shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(1);
+        assertEquals(Shelves.OTHER, shelves.shelfOf(active));
+        activity.desk();
+        assertFalse(activity.command("taşı"));
+        assertTrue(activity.command("taşı Komut Testi"));
+        Shadows.shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(1);
+        assertEquals(Shelves.OTHER, shelves.shelfOf(first));
     }
 
     @Test public void collisionsRequireOpenBookAndDeletionIsBoundToShelfAndId() {
         assertTrue(activity.command("raf yeni Romanlar"));
         assertTrue(activity.command("raf yeni Öyküler"));
-        assertTrue(activity.command("Romanlar/kitap yeni Ay"));
+        assertTrue(activity.command("yeni Romanlar>Ay"));
         Book novel = activity.book;
-        assertTrue(activity.command("diğer/ kitap yeni Ay"));
+        assertTrue(activity.command("yeni diğer > Ay"));
         Book other = activity.book;
-        assertTrue(activity.command("diger/ Komut Testi"));
-        assertFalse(activity.command("taşı Öyküler/ kitap Ay"));
+        assertTrue(activity.command("diger>Komut Testi"));
+        assertFalse(activity.command("taşı Ay > Öyküler"));
         assertTrue(activity.lastFeedback().contains("Romanlar"));
         assertTrue(activity.lastFeedback().contains("Diğer"));
-        assertTrue(activity.command("romanlar/Ay"));
-        assertTrue(activity.command("tasi oykuler/kitap Ay"));
+        assertTrue(activity.command("romanlar>Ay"));
+        assertTrue(activity.command("tasi Ay>oykuler"));
         Shelves shelves = activity.library.shelves;
         assertEquals(shelves.find("Öyküler"), shelves.shelfOf(novel));
         assertEquals(Shelves.OTHER, shelves.shelfOf(other));
-        assertFalse(activity.command("Romanlar/ kitap sil Ay"));
-        assertTrue(activity.command("oykuler/kitap sil Ay"));
-        assertEquals("Öyküler/ kitap sil Ay onayla", activity.pendingPrefill);
+        assertFalse(activity.command("sil Romanlar>Ay"));
+        assertTrue(activity.command("sil oykuler>Ay"));
+        assertEquals("sil Öyküler > Ay onayla", activity.pendingPrefill);
         assertSame(novel, activity.library.find(novel.id));
-        assertTrue(activity.command("diger/ kitap sil Ay onayla"));
+        assertTrue(activity.command("sil diger > Ay onayla"));
         assertSame(other, activity.library.find(other.id));
         assertTrue(activity.command(activity.pendingPrefill));
         assertNull(activity.library.find(other.id));
@@ -196,8 +256,12 @@ public class SlashCommandsTest {
     }
 
     @Test public void directoryEntriesAreSearchableWithAsciiExamples() {
-        String[] expected = {"raf yeni <ad>", "kitap yeni <ad>", "<raf>/", "<raf>/ kitap yeni <ad>",
-            "<raf>/ <ad>", "<raf>/ kitap sil <ad>", "taşı <raf>/", "taşı <raf>/ kitap <ad>", "/<metin>"};
+        String[] expected = {"kitaplar", "raflar", "yeni <ad>", "aç <ad>", "sil <ad>", "isim <yeni ad>",
+            "yazar <ad>", "raf yeni <ad>", "raf sil <ad>", "<raf>>", "aç <raf>>", "aç <raf> > <ad>",
+            "<raf> > <ad>", "yeni <raf> > <ad>", "sil <raf> > <ad>", "taşı <kitap> > <raf>",
+            "taşı > <raf>", "taşı", "taşı <kitap>", "/<metin>"};
+        assertFalse(TertapCommandRegistry.entries().stream().anyMatch(e ->
+            e.display.contains("kitap yeni") || e.display.contains("<raf>/") || e.display.equals("raf <ad>")));
         for (String label : expected) {
             assertTrue(label, TertapCommandRegistry.entries().stream().anyMatch(e ->
                 e.display.equals(label) && TertapCommandRegistry.matchesFilter(e, WriterActivity.normalize(label))));

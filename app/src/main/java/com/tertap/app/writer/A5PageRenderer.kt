@@ -156,6 +156,8 @@ class A5PageRenderer(context: Context) {
         style = Paint.Style.STROKE
     }
 
+    fun paginatePdf(snapshot: A5BookExportSnapshot): A5PaginationResult = paginate(snapshot, PDF_SPEC)
+
     /** Paginates [snapshot] using the exact same print [TextMeasurer] used for drawing. */
     @JvmOverloads
     fun paginate(
@@ -321,7 +323,7 @@ class A5PageRenderer(context: Context) {
             }
         }
 
-        // Centered plain page number in the 62 pt bottom margin (e.g., y = 567 pt).
+        // Centered plain page number in the bottom margin.
         val pageLabel = page.pageNumber.toString()
         val footerPaint = measurer.paintFor(
             style = RunStyle.NORMAL,
@@ -421,6 +423,15 @@ class A5PageRenderer(context: Context) {
     }
 
     companion object {
+        // PDF only. The 494 pt body fits 34 unchanged 14.5 pt lines above the footer.
+        private val PDF_SPEC = A5PrintSpec.DEFAULT.copy(
+            marginTopPt = 43f,
+            marginInnerPt = 48f,
+            marginOuterPt = 38f,
+            marginBottomPt = 58f,
+            maxLinesPerPage = 34,
+        )
+
         private const val DIVIDER_DISPLAY = "* * *"
         private const val VIRTUAL_HYPHEN = "-"
 

@@ -275,7 +275,7 @@ public class WriterTest {
         assertEquals(2, list.getCount());
         assertTrue(activity.command("raf yeni Öykü Dizisi"));
         assertFalse(activity.command("raf yeni oyku dizisi"));
-        assertTrue(activity.command("raf oyku dizisi"));
+        assertTrue(activity.command("taşı > oyku dizisi"));
         String id = shelves.open;
         assertTrue(activity.command("raf yeni Roman"));
         Book second = activity.library.createBook("Ada");
@@ -297,12 +297,12 @@ public class WriterTest {
         assertEquals(Shelves.OTHER, new Shelves(activity.prefs).shelfOf(first));
         assertSame(first, activity.library.find(first.id));
         assertFalse(activity.command("raf sil diger"));
-        assertTrue(activity.command("raf Roman"));
-        assertTrue(activity.command("raf diğer"));
+        assertTrue(activity.command("taşı > Roman"));
+        assertTrue(activity.command("taşı > diğer"));
         assertEquals(Shelves.OTHER, shelves.shelfOf(first));
         assertTrue(activity.command("raf sil Roman"));
         assertEquals(Shelves.OTHER, shelves.open);
-        assertTrue(activity.command("raf"));
+        assertTrue(activity.command("raflar"));
     }
 
     @Test public void movePagesKeepsActivePageAndInterleavesTextUndo() {
@@ -348,7 +348,7 @@ public class WriterTest {
 
     @Test public void newCommandsAppearInGuide() {
         assertTrue(activity.command("rehber"));
-        for (String display : new String[]{"raf", "raf yeni <ad>", "raf <ad>", "raf sil <ad>",
+        for (String display : new String[]{"raflar", "raf yeni <ad>", "taşı > <raf>", "raf sil <ad>",
                 "taşı <hedef>", "taşı <kaynak> <hedef>", "kelime <sayı>", "odak <dk>"}) {
             assertNotNull(display, activity.activeGuideSheet.commandRowView(display));
         }
