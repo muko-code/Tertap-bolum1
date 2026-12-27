@@ -63,8 +63,14 @@ jobs:
           }
           GRADLE
 
-          ./gradlew bundleRelease --no-daemon --no-configuration-cache \
-            --init-script "$RUNNER_TEMP/sign-release.init.gradle"
+          # Keep entry types and fingerprints visible without logging keystore aliases.
+          keytool -list -keystore app/release-upload.jks -storepass "$KEYSTORE_PASSWORD" | head -n 30 | awk '
+            /^(Keystore type:|Keystore provider:|Your keystore contains |Certificate fingerprint |keytool error:)/ { print }
+            /, PrivateKeyEntry,/ { print "PrivateKeyEntry" }
+            /, trustedCertEntry,/ { print "trustedCertEntry" }
+            /, SecretKeyEntry,/ { print "SecretKeyEntry" }
+          '
+          ./gradlew bundleRelease --no-daemon --no-configuration-cache --init-script "$RUNNER_TEMP/sign-release.init.gradle" --stacktrace
           jarsigner -verify -strict -keystore app/release-upload.jks \
             -storetype JKS -storepass:env KEYSTORE_PASSWORD \
             app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
