@@ -42,19 +42,22 @@ public class SlashCommandsTest {
         if (controller != null) controller.pause().stop().destroy();
     }
 
-    @Test public void slashEditsAtCursorAndBothSubmitPathsStillRun() {
+    @Test public void greaterThanEditsAtCursorAndBothSubmitPathsStillRun() {
         activity.bar.pager.setCurrentItem(1, false);
         EditText input = activity.bar.input;
         input.requestFocus();
-        input.setText("yağmur");
-        input.setSelection(0);
-        activity.findViewById(R.id.command_slash).performClick();
-        assertEquals("/yağmur", input.getText().toString());
-        assertEquals(1, input.getSelectionStart());
+        input.setText("yeni digerAy");
+        input.setSelection("yeni diger".length());
+        TextView key = activity.findViewById(R.id.command_greater_than);
+        assertEquals(">", key.getText().toString());
+        assertEquals("Büyüktür işareti ekle", key.getContentDescription().toString());
+        key.performClick();
+        assertEquals("yeni diger>Ay", input.getText().toString());
+        assertEquals("yeni diger>".length(), input.getSelectionStart());
+        assertEquals(input.getSelectionStart(), input.getSelectionEnd());
         assertTrue(input.hasFocus());
         assertEquals(1, activity.bar.pager.getCurrentItem());
         assertEquals("Komut Testi", activity.book.title);
-        input.setText("yeni diger>Ay");
         input.onEditorAction(EditorInfo.IME_ACTION_SEND);
         assertEquals("Ay", activity.book.title);
         activity.bar.pager.setCurrentItem(1, false);
@@ -256,12 +259,12 @@ public class SlashCommandsTest {
     }
 
     @Test public void directoryEntriesAreSearchableWithAsciiExamples() {
-        String[] expected = {"kitaplar", "raflar", "yeni <ad>", "aç <ad>", "sil <ad>", "isim <yeni ad>",
-            "yazar <ad>", "raf yeni <ad>", "raf sil <ad>", "<raf>>", "aç <raf>>", "aç <raf> > <ad>",
-            "<raf> > <ad>", "yeni <raf> > <ad>", "sil <raf> > <ad>", "taşı <kitap> > <raf>",
-            "taşı > <raf>", "taşı", "taşı <kitap>", "/<metin>"};
+        String[] expected = {"kitaplar", "raflar", "yeni (Ad)", "aç (Ad)", "sil (Ad)", "isim (Yeni ad)",
+            "yazar (Ad)", "raf yeni (Ad)", "raf sil (Ad)", "(Raf)>", "aç (Raf)>", "aç (Raf) > (Ad)",
+            "(Raf) > (Ad)", "yeni (Raf) > (Ad)", "sil (Raf) > (Ad)", "taşı (Kitap) > (Raf)",
+            "taşı > (Raf)", "taşı", "taşı (Kitap)", "/(Metin)"};
         assertFalse(TertapCommandRegistry.entries().stream().anyMatch(e ->
-            e.display.contains("kitap yeni") || e.display.contains("<raf>/") || e.display.equals("raf <ad>")));
+            e.display.contains("kitap yeni") || e.display.contains("(Raf)/") || e.display.equals("raf (Ad)")));
         for (String label : expected) {
             assertTrue(label, TertapCommandRegistry.entries().stream().anyMatch(e ->
                 e.display.equals(label) && TertapCommandRegistry.matchesFilter(e, WriterActivity.normalize(label))));

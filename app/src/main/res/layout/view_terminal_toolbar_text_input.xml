@@ -161,14 +161,14 @@
                 android:textSize="12sp" />
 
             <TextView
-                android:id="@+id/command_slash"
+                android:id="@+id/command_greater_than"
                 android:layout_width="38dp"
                 android:layout_height="match_parent"
-                android:contentDescription="Eğik çizgi ekle"
+                android:contentDescription="Büyüktür işareti ekle"
                 android:focusable="false"
                 android:fontFamily="monospace"
                 android:gravity="center"
-                android:text="/"
+                android:text="&gt;"
                 android:textColor="#E5E2DC"
                 android:textSize="16sp" />
         </LinearLayout>

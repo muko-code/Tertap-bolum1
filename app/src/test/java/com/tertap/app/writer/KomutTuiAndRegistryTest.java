@@ -171,7 +171,7 @@ public class KomutTuiAndRegistryTest {
 
         // Tapping suggestion chip prefills parameterized command with trailing space and keeps focus.
         TextView firstChip = (TextView) activity.bar.suggestionRow.getChildAt(0);
-        assertEquals("boyut <10-32>", firstChip.getText().toString());
+        assertEquals("boyut (10-32)", firstChip.getText().toString());
         assertFalse(firstChip.isFocusable());
         firstChip.performClick();
         assertEquals("boyut ", activity.bar.input.getText().toString());

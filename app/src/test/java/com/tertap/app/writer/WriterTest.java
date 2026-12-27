@@ -348,8 +348,8 @@ public class WriterTest {
 
     @Test public void newCommandsAppearInGuide() {
         assertTrue(activity.command("rehber"));
-        for (String display : new String[]{"raflar", "raf yeni <ad>", "taşı > <raf>", "raf sil <ad>",
-                "taşı <hedef>", "taşı <kaynak> <hedef>", "kelime <sayı>", "odak <dk>"}) {
+        for (String display : new String[]{"raflar", "raf yeni (Ad)", "taşı > (Raf)", "raf sil (Ad)",
+                "taşı (Hedef)", "taşı (Kaynak) (Hedef)", "kelime (Sayı)", "odak (Dk)"}) {
             assertNotNull(display, activity.activeGuideSheet.commandRowView(display));
         }
     }

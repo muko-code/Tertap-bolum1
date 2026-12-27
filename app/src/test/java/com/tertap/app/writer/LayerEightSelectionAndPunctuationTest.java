@@ -99,10 +99,10 @@ public class LayerEightSelectionAndPunctuationTest {
             assertTrue("Unsupported/non-standard glyph in Komut~$ hint: U+" + Integer.toHexString(c), standard);
         }
 
-        // Right-side ▲ ▼ / controls remain present.
+        // Right-side ▲ ▼ > controls remain present.
         assertNotNull(activity.findViewById(com.tertap.app.R.id.command_history_up));
         assertNotNull(activity.findViewById(com.tertap.app.R.id.command_history_down));
-        assertNotNull(activity.findViewById(com.tertap.app.R.id.command_slash));
+        assertNotNull(activity.findViewById(com.tertap.app.R.id.command_greater_than));
 
         // No suggestable command entry uses '|' internally so suggestion separators '│' never collide.
         for (TertapCommandRegistry.Entry e : TertapCommandRegistry.entries()) {

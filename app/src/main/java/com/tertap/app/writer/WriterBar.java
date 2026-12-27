@@ -103,11 +103,11 @@ final class WriterBar extends PagerAdapter {
             });
             container.findViewById(R.id.command_history_up).setOnClickListener(v -> historyStep(-1));
             container.findViewById(R.id.command_history_down).setOnClickListener(v -> historyStep(1));
-            container.findViewById(R.id.command_slash).setOnClickListener(v -> {
+            container.findViewById(R.id.command_greater_than).setOnClickListener(v -> {
                 int start = Math.min(input.getSelectionStart(), input.getSelectionEnd());
                 int end = Math.max(input.getSelectionStart(), input.getSelectionEnd());
                 if (start < 0) start = end = input.length();
-                input.getText().replace(start, end, "/");
+                input.getText().replace(start, end, ">");
                 input.setSelection(start + 1);
             });
             parent.addView(container);

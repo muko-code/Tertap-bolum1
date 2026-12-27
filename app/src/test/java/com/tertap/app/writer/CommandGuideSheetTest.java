@@ -101,6 +101,20 @@ public class CommandGuideSheetTest {
         sheet.dismiss();
     }
 
+    @Test public void guideUsesParenthesesForPlaceholdersAndKeepsDirectionSigns() {
+        for (TertapCommandRegistry.Entry entry : TertapCommandRegistry.entries()) {
+            assertFalse(entry.display, entry.display.contains("<"));
+            assertFalse(entry.description, entry.description.contains("<"));
+        }
+        activity.command("rehber");
+        CommandGuideSheet sheet = activity.activeGuideSheet;
+        assertNotNull(sheet.commandRowView("(Raf)>"));
+        assertNotNull(sheet.commandRowView("değiştir (Eski) > (Yeni)"));
+        assertNotNull(sheet.commandRowView("isim (Yeni ad)"));
+        sheet.commandRowView("taşı > (Raf)").performClick();
+        assertEquals("taşı > ", activity.bar.input.getText().toString());
+    }
+
     @Test public void liveFilterNarrowsCommandsWithTurkishAsciiFoldingAndRestoresAccordion() {
         activity.command("rehber");
         CommandGuideSheet sheet = activity.activeGuideSheet;
@@ -109,8 +123,8 @@ public class CommandGuideSheetTest {
         sheet.filterInput().setText("bolum");
         assertEquals(View.VISIBLE, sheet.sectionBodyView(1).getVisibility());
         assertEquals(View.VISIBLE, sheet.commandRowView("bölüm").getVisibility());
-        assertEquals(View.VISIBLE, sheet.commandRowView("bölüm <ad>").getVisibility());
-        assertEquals(View.VISIBLE, sheet.commandRowView("bölüm yeni <ad>").getVisibility());
+        assertEquals(View.VISIBLE, sheet.commandRowView("bölüm (Ad)").getVisibility());
+        assertEquals(View.VISIBLE, sheet.commandRowView("bölüm yeni (Ad)").getVisibility());
         assertEquals(View.GONE, sheet.sectionHeaderView(0).getVisibility());
         assertEquals(View.GONE, sheet.emptyView().getVisibility());
 
@@ -127,10 +141,10 @@ public class CommandGuideSheetTest {
     }
 
     @Test public void tappingArgumentAndFixedCommandsPrefillsKomutBarWithCaretAtEnd() {
-        // 1) Argument-taking command: 'yeni <ad>' -> fills "yeni " (with trailing space).
+        // 1) Argument-taking command: 'yeni (Ad)' -> fills "yeni " (with trailing space).
         activity.command("rehber");
         CommandGuideSheet sheet = activity.activeGuideSheet;
-        View yeniRow = sheet.commandRowView("yeni <ad>");
+        View yeniRow = sheet.commandRowView("yeni (Ad)");
         assertNotNull(yeniRow);
         yeniRow.performClick();
 
@@ -142,20 +156,20 @@ public class CommandGuideSheetTest {
         assertEquals(5, activity.bar.input.getSelectionEnd());
         assertEquals(View.GONE, activity.bar.hintOverlay.getVisibility());
 
-        // 2) Argument-taking command in another section: 'sayfa <no>' -> fills "sayfa ".
+        // 2) Argument-taking command in another section: 'sayfa (No)' -> fills "sayfa ".
         activity.command("rehber");
         sheet = activity.activeGuideSheet;
         sheet.sectionHeaderView(1).performClick();
-        sheet.commandRowView("sayfa <no>").performClick();
+        sheet.commandRowView("sayfa (No)").performClick();
         assertFalse(sheet.isShowing());
         assertEquals("sayfa ", activity.bar.input.getText().toString());
         assertEquals(6, activity.bar.input.getSelectionEnd());
 
-        // 3) Argument-taking command: 'boyut <10-32>' -> fills "boyut ".
+        // 3) Argument-taking command: 'boyut (10-32)' -> fills "boyut ".
         activity.command("rehber");
         sheet = activity.activeGuideSheet;
         sheet.sectionHeaderView(2).performClick();
-        sheet.commandRowView("boyut <10-32>").performClick();
+        sheet.commandRowView("boyut (10-32)").performClick();
         assertFalse(sheet.isShowing());
         assertEquals("boyut ", activity.bar.input.getText().toString());
         assertEquals(6, activity.bar.input.getSelectionEnd());
