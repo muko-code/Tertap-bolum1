@@ -10,86 +10,29 @@ jobs:
   promo:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: scripts/promo
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-node@v6
         with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-      - name: Prepare KVM and video tools
+          node-version: 24
+          cache: npm
+          cache-dependency-path: scripts/promo/package-lock.json
+      - name: Render araçlarını kur
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          sudo udevadm settle
-          test -r /dev/kvm && test -w /dev/kvm
           sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg python3-pil
-      - name: Setup Android SDK
-        run: |
-          SDK_BIN="$(dirname "$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager -type f | head -n 1)")"
-          echo "$SDK_BIN" >> "$GITHUB_PATH"
-          yes | "$SDK_BIN/sdkmanager" --licenses > /dev/null || true
-      - name: Build Tertap and the separate UI driver
-        run: |
-          DEBUG_KEYSTORE="$HOME/.android/debug.keystore"
-          if [ ! -f "$DEBUG_KEYSTORE" ]; then
-            mkdir -p "$(dirname "$DEBUG_KEYSTORE")"
-            keytool -genkeypair -v \
-              -keystore "$DEBUG_KEYSTORE" \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -dname "CN=Android Debug,O=Android,C=US" \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000
-          fi
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
-          ./gradlew :app:assembleDebug --no-daemon
-          bash scripts/promo/build-driver.sh
-      - name: Sign both APKs with the same debug key
-        shell: bash
-        run: |
-          set -euo pipefail
-          apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          keystore="$HOME/.android/debug.keystore"
-          app_apk="$RUNNER_TEMP/app-debug.apk"
-          driver_apk="$RUNNER_TEMP/promo-driver.apk"
-          "$apksigner" sign --ks "$keystore" --ks-pass pass:android \
-            --ks-key-alias androiddebugkey --key-pass pass:android \
-            --out "$app_apk" app/build/outputs/apk/debug/app-debug.apk
-          "$apksigner" sign --ks "$keystore" --ks-pass pass:android \
-            --ks-key-alias androiddebugkey --key-pass pass:android \
-            --out "$driver_apk" "$RUNNER_TEMP/promo-driver-unsigned.apk"
-          app_cert=$("$apksigner" verify --print-certs "$app_apk" |
-            awk -F': ' '/Signer #1 certificate SHA-256 digest:/ { print $2 }')
-          driver_cert=$("$apksigner" verify --print-certs "$driver_apk" |
-            awk -F': ' '/Signer #1 certificate SHA-256 digest:/ { print $2 }')
-          test -n "$app_cert"
-          test "$app_cert" = "$driver_cert"
-      - name: Capture the four scenes
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          enable-hw-keyboard: true
-          disable-linux-hw-accel: false
-          disable-animations: false
-          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -skin 1080x2400 -camera-back none -accel on
-          script: bash scripts/promo/capture.sh
-      - name: Edit and validate the portrait master
-        run: /usr/bin/python3 scripts/promo/render.py
+          sudo apt-get install -y ffmpeg
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+      - name: Videoyu oluştur ve 1800 kareyi doğrula
+        run: npm run render
       - uses: actions/upload-artifact@v4
         with:
           name: tertap-tanitim
           if-no-files-found: error
           compression-level: 0
-          path: |
-            tertap-tanitim.mp4
-            tertap-raw.mp4
+          path: scripts/promo/tertap-tanitim.mp4
