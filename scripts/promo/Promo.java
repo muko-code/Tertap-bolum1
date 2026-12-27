@@ -129,7 +129,7 @@ public final class Promo extends Instrumentation {
         sleep(430);
         type(INPUT, text, delay);
         if (delay > 0) sleep(240);
-        tap("command_run");
+        sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER);
         sleep(410);
         if (!text.equals("?")) bounds("terminal_toolbar_extra_keys");
     }

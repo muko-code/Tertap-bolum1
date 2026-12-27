@@ -193,8 +193,8 @@ public class LayerFiveMicroTypographyTest {
             if (r.getWidthPt() > 0f) endVisible = Math.max(endVisible, r.getDocEnd());
         }
         for (int off = flexed.getDocStart(); off <= endVisible; off++) {
-            editor.getDocumentLayout().computeCursorGeometry(editor.getDocument(), off, editor.getActiveMeasurer$app_debug(), geom);
-            int hit = editor.getDocumentLayout().hitTest(editor.getDocument(), geom.getXPt(), probeY, editor.getActiveMeasurer$app_debug());
+            editor.getDocumentLayout().computeCursorGeometry(editor.getDocument(), off, EditorTestAccess.activeMeasurer(editor), geom);
+            int hit = editor.getDocumentLayout().hitTest(editor.getDocument(), geom.getXPt(), probeY, EditorTestAccess.activeMeasurer(editor));
             assertEquals("Flexed line hit-test mismatch at offset " + off, off, hit);
         }
 

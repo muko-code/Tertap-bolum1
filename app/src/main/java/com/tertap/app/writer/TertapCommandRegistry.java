@@ -58,8 +58,15 @@ final class TertapCommandRegistry {
         final String typed;
         final String head;
         final String arg;
+        /** Null for unscoped commands, otherwise the user-entered name before '/'. */
+        final String shelf;
 
         Parsed(String typed, String head, String arg) {
+            this(typed, head, arg, null);
+        }
+
+        Parsed(String typed, String head, String arg, String shelf) {
+            this.shelf = shelf;
             this.typed = typed;
             this.head = head;
             this.arg = arg;
@@ -112,7 +119,7 @@ final class TertapCommandRegistry {
         "lisans", "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "font",
         "tireleme", "esneklik", "noktalama", "ice", "disa", "kaydet", "kapat", "duraklat", "bitir", "devam", "git",
         "sayfa", "sonraki", "onceki", "bolum", "bul", "degistir", "hizala", "isim", "ad", "yazar",
-        "gonder", "paylas", "bilgi", "istatistik", "raf", "kelime", "odak", "tasi"));
+        "gonder", "paylas", "bilgi", "istatistik", "kitap", "raf", "kelime", "odak", "tasi"));
     private static final Map<String, String> USAGE = new HashMap<>();
 
     static {
@@ -124,6 +131,7 @@ final class TertapCommandRegistry {
         USAGE.put("kelime", "kelime <sayı>");
         USAGE.put("odak", "odak <dk>");
         USAGE.put("tasi", "taşı [kaynak] <hedef>");
+        USAGE.put("kitap", "kitap yeni <ad>");
         USAGE.put("raf", "raf [yeni/sil] <ad>");
         USAGE.put("yeni", "yeni <ad>");
         USAGE.put("ac", "aç <ad>");
@@ -163,12 +171,50 @@ final class TertapCommandRegistry {
 
     /** Splits a (quote-stripped) command line into head + argument, resolving exact-token aliases. */
     static Parsed parse(String clean) {
-        String[] parts = clean.trim().split("\\s+", 2);
+        String line = clean.trim();
+        if (line.startsWith("/")) return new Parsed("/", "bul", line.substring(1).trim());
+        String[] parts = line.split("\\s+", 2);
         String typed = parts[0];
         String head = fold(typed);
         String alias = ALIASES.get(head);
         if (alias != null) head = alias;
-        return new Parsed(typed, head, parts.length == 2 ? parts[1].trim() : "");
+        String arg = parts.length == 2 ? parts[1].trim() : "";
+
+        // A slash inside a built-in's argument (e.g. bul a/b) is literal except for taşı.
+        boolean move = head.equals("tasi");
+        if (head.equals("kitap")) {
+            Parsed action = bookAction(arg, null);
+            if (action != null) return action;
+        }
+        // "Raf 1/ ..." can be a scope, but never reinterpret a slash in "raf yeni A/B".
+        if (head.equals("raf")) {
+            String op = fold(arg.split("\\s+", 2)[0]);
+            if (op.equals("yeni") || op.equals("sil")) return new Parsed(typed, head, arg);
+        } else if (!move && !head.equals("kitap") && isKnownHead(head)) {
+            return new Parsed(typed, head, arg);
+        }
+        String scoped = move ? arg : line;
+        int slash = scoped.indexOf('/');
+        if (slash < 0) return new Parsed(typed, head, arg);
+        String shelf = scoped.substring(0, slash).trim();
+        String tail = scoped.substring(slash + 1).trim();
+        if (move) return new Parsed(typed, head, tail, shelf);
+        if (tail.isEmpty()) return new Parsed(typed, "kitaplar", "", shelf);
+        String[] action = tail.split("\\s+", 2);
+        if (fold(action[0]).equals("kitap") && action.length == 2) {
+            Parsed command = bookAction(action[1], shelf);
+            if (command != null) return command;
+        }
+        return new Parsed(typed, "ac", tail, shelf);
+    }
+
+    private static Parsed bookAction(String text, String shelf) {
+        String[] action = text.split("\\s+", 2);
+        String op = fold(action[0]);
+        if (op.equals("yeni") || (shelf != null && op.equals("sil"))) {
+            return new Parsed("kitap", op, action.length == 2 ? action[1] : "", shelf);
+        }
+        return null;
     }
 
     // --------------------------------------------------------------- directory
@@ -190,7 +236,14 @@ final class TertapCommandRegistry {
         list.add(new Entry(c, "yazar <ad>", "Yazar adını belirle", "yazar ", true));
 
         list.add(new Entry(c, "raf", "Rafları listele", "raf", true));
-        list.add(new Entry(c, "raf yeni <ad>", "Yeni raf oluştur ve aç", "raf yeni ", true));
+        list.add(new Entry(c, "raf yeni <ad>", "Yeni raf oluştur · ör. raf yeni romanlar", "raf yeni ", true));
+        list.add(new Entry(c, "kitap yeni <ad>", "Yeni kitap oluştur (Diğer rafında)", "kitap yeni ", true));
+        list.add(new Entry(c, "<raf>/", "Raftaki kitapları göster · ör. romanlar/", "romanlar/", false));
+        list.add(new Entry(c, "<raf>/ kitap yeni <ad>", "O rafta yeni kitap aç · ör. romanlar/ kitap yeni babacan", "romanlar/ kitap yeni ", false));
+        list.add(new Entry(c, "<raf>/ <ad>", "O raftaki kitaba geç · ör. romanlar/ babacan", "romanlar/ ", false));
+        list.add(new Entry(c, "<raf>/ kitap sil <ad>", "O raftaki kitabı sil (iki adımlı onay)", "romanlar/ kitap sil ", false));
+        list.add(new Entry(c, "taşı <raf>/", "Açık kitabı rafa taşı · ör. taşı romanlar/", "taşı ", false));
+        list.add(new Entry(c, "taşı <raf>/ kitap <ad>", "Kitabı rafa taşı · ör. taşı romanlar/ kitap babacan", "taşı ", false));
         list.add(new Entry(c, "raf <ad>", "Açık kitabı rafa taşı · raf diğer", "raf ", true));
         list.add(new Entry(c, "raf sil <ad>", "Rafı sil, kitaplarını Diğer’e taşı", "raf sil ", true));
 
@@ -206,6 +259,7 @@ final class TertapCommandRegistry {
         list.add(new Entry(c, "bölüm", "Bölüm listesi", "bölüm", true));
         list.add(new Entry(c, "bölüm <ad>", "Bölüme atla", "bölüm ", true));
         list.add(new Entry(c, "bölüm yeni <ad>", "Bu sayfaya # başlık ekle", "bölüm yeni ", true));
+        list.add(new Entry(c, "/<metin>", "Hızlı ara (bul kısayolu) · ör. /yağmur", "/", false));
         list.add(new Entry(c, "bul <metin>", "Kitapta ara · tekrar bul: sonraki", "bul ", true));
         list.add(new Entry(c, "değiştir <eski> > <yeni>", "Tümünü değiştir", "değiştir ", true));
 

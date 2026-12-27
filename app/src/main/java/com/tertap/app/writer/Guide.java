@@ -22,10 +22,12 @@ final class Guide {
         page(book, "Komut Merkezi",
             "Alt tuş barını sağa kaydır. Komutu yazıp klavyeden gönder. Komutlar kitaba eklenmez.",
             "duraklat kitabı kapatır. bitir künyeyi onaylatır ve kitabı kilitler. devam düzenlemeye açar.",
-            "sayfa ile kart seç. sayfa 2 ikinci karta gider. sayfa sil onay ister. bölüm Dönüş yeni bir bölüm açar.",
+            "sayfa ile kart seç. sayfa 2 ikinci karta gider. sayfa sil onay ister. bölüm yeni Dönüş başlık ekler. bölüm Dönüş o bölüme gider.",
             "punto 18 yazıyı büyütür. tireleme aç ve tireleme kapat satır sonlarını ayarlar.",
             "ad Kayıp Bilet ve yazar Deniz Kaya ile künyeyi değiştir.",
-            "rehber bu kitabı açar. bilgi istatistikleri, yardım komutları gösterir. Soldan çekerek kitaplığı açabilir, YENİ KİTAP ile kendi hikâyene başlayabilirsin.");
+            "kitap yeni Gece Notları ile Diğer rafında bir kitap aç. raf yeni Romanlar ile raf oluştur. taşı Romanlar/ açık kitabı, taşı diğer/ kitap Gece Notları ise adı verilen kitabı taşır.",
+            "Romanlar/ kitap yeni Babacan ile rafta kitap oluştur. Romanlar/ kitapları listeler. Romanlar/ Babacan kitabı açar. Romanlar/ kitap sil Babacan silmeden önce onay ister. Çekmecede açık rafın yanındaki + ile de kitap ekleyebilirsin.",
+            "/yağmur ve bul yağmur aynı aramayı yapar. rehber komutları gösterir. kılavuz bu kitabı açar.");
         return book;
     }
 

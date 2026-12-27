@@ -18,6 +18,7 @@ import com.tertap.core.editor.A5SourceParagraph
 import com.tertap.core.editor.FontLineMetrics
 import com.tertap.core.editor.KnuthPlassBreaker
 import com.tertap.core.editor.ParagraphAlign
+import com.tertap.core.editor.PositionedRun
 import com.tertap.core.editor.TextMeasurer
 import com.tertap.core.text.TurkishTextRules
 import com.tertap.core.typography.FontMode
@@ -52,11 +53,15 @@ data class A5BookExportSnapshot(
  */
 internal class A5PrintTextMeasurer(
     private val fontManager: TertapFontManager,
+    pdf: Boolean = false,
 ) : TextMeasurer {
 
     private val paint: TextPaint = TextPaint(
         Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG,
     ).apply {
+        // Android Skia PDF cannot map Roboto Serif's Turkish locl "idotaccent"
+        // or multi-character ligatures back to the original selectable text.
+        if (pdf) fontFeatureSettings = "'locl' 0, 'liga' 0"
         hinting = Paint.HINTING_OFF
         textLocale = TurkishTextRules.TR_LOCALE
         color = INK_COLOR
@@ -143,6 +148,8 @@ class A5PageRenderer(context: Context) {
     private val hyphenator = TertapEditorView.loadTurkishHyphenator(context)
     internal val measurer: A5PrintTextMeasurer = A5PrintTextMeasurer(fontManager)
 
+    internal val pdfMeasurer = A5PrintTextMeasurer(fontManager, pdf = true)
+
     private val rulePaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = A5PrintTextMeasurer.RULE_COLOR
         strokeWidth = 0.6f
@@ -175,7 +182,7 @@ class A5PageRenderer(context: Context) {
 
         val titleSize = 21f
         val titleLineHeight = 28f
-        val titleFm = measurer.lineMetrics(RunStyle.BOLD, titleSize)
+        val titleFm = pdfMeasurer.lineMetrics(RunStyle.BOLD, titleSize)
         val titleBaselineOffset = ((titleLineHeight - titleFm.heightPt).coerceAtLeast(0f) * 0.5f) + titleFm.ascentPt
         val titlePara = StyledParagraph.plain(cover.title)
         val titleLines = KnuthPlassBreaker.breakParagraph(
@@ -190,7 +197,7 @@ class A5PageRenderer(context: Context) {
             firstLineIndent = 0f,
             align = ParagraphAlign.CENTER,
             monospaceMode = false,
-            measurer = measurer,
+            measurer = pdfMeasurer,
             hyphenator = null,
             hyphenationEnabled = false,
             looseness = 0,
@@ -199,7 +206,7 @@ class A5PageRenderer(context: Context) {
             paddingRight = leftMargin,
         ).lines
 
-        val titlePaint = measurer.paintFor(RunStyle.BOLD, titleSize, colorArgb = A5PrintTextMeasurer.INK_COLOR)
+        val titlePaint = pdfMeasurer.paintFor(RunStyle.BOLD, titleSize, colorArgb = A5PrintTextMeasurer.INK_COLOR)
         var lastBottomY = 226f
         for (line in titleLines) {
             for (run in line.runs) {
@@ -221,7 +228,7 @@ class A5PageRenderer(context: Context) {
 
         if (cover.author.isNotEmpty()) {
             val authorSize = 11.5f
-            val authorPaint = measurer.paintFor(
+            val authorPaint = pdfMeasurer.paintFor(
                 RunStyle.ITALIC,
                 authorSize,
                 colorArgb = A5PrintTextMeasurer.MUTED_INK_COLOR,
@@ -232,8 +239,38 @@ class A5PageRenderer(context: Context) {
         }
     }
 
+    // Justified lines can contain a separate box for each *possible* hyphenation.
+    // Shape an unbroken word once in Skia, leaving real spaces and line breaks positioned by the engine.
+    internal fun pdfRuns(text: String, runs: List<PositionedRun>): List<PositionedRun> {
+        val result = ArrayList<PositionedRun>(runs.size)
+        for (run in runs) {
+            val prev = result.lastOrNull()
+            val start = run.startInParagraph
+            if (prev != null && prev.endInParagraph == start && prev.widthPt > 0 && run.widthPt > 0 &&
+                prev.style == run.style && prev.fontSizePt == run.fontSizePt &&
+                prev.wdth == run.wdth && prev.letterSpacingEm == run.letterSpacingEm &&
+                prev.baselineYPt == run.baselineYPt &&
+                kotlin.math.abs(prev.xPt + prev.widthPt - run.xPt) < 0.001f &&
+                !text[start - 1].isWhitespace() && !text[start].isWhitespace()
+            ) {
+                result[result.lastIndex] = prev.copy(
+                    endInParagraph = run.endInParagraph,
+                    docEnd = run.docEnd,
+                    widthPt = run.xPt + run.widthPt - prev.xPt,
+                )
+            } else {
+                result.add(run)
+            }
+        }
+        return result
+    }
+
     /** Draws one paginated A5 body page on `#FFFFFF` paper with centered footer page number. */
-    fun drawBodyPage(canvas: Canvas, page: A5Page, spec: A5PrintSpec = A5PrintSpec.DEFAULT) {
+    fun drawBodyPage(canvas: Canvas, page: A5Page, spec: A5PrintSpec = A5PrintSpec.DEFAULT) =
+        drawBodyPage(canvas, page, spec, pdf = false)
+
+    private fun drawBodyPage(canvas: Canvas, page: A5Page, spec: A5PrintSpec, pdf: Boolean) {
+        val measurer = if (pdf) pdfMeasurer else this.measurer
         canvas.drawColor(Color.WHITE)
 
         for (placed in page.lines) {
@@ -249,7 +286,9 @@ class A5PageRenderer(context: Context) {
             }
 
             val paraText = placed.paragraphText
-            for (run in line.runs) {
+            val runs = if (pdf) pdfRuns(paraText, line.runs) else line.runs
+            var drawHyphen = line.endsWithHyphen
+            for (run in runs) {
                 if (run.widthPt <= 0f) continue
                 val runPaint = measurer.paintFor(
                     style = run.style,
@@ -258,17 +297,20 @@ class A5PageRenderer(context: Context) {
                     letterSpacingEm = run.letterSpacingEm,
                     colorArgb = A5PrintTextMeasurer.INK_COLOR,
                 )
-                canvas.drawText(
-                    paraText,
-                    run.startInParagraph,
-                    run.endInParagraph,
-                    run.xPt,
-                    run.baselineYPt,
-                    runPaint,
-                )
+                if (pdf && drawHyphen && run === runs.last() && run.style == line.hyphenStyle &&
+                    run.fontSizePt == line.hyphenFontSize && run.wdth == line.lineWdth
+                ) {
+                    // The old fragment advances can leave a gap before the virtual hyphen.
+                    val ending = paraText.substring(run.startInParagraph, run.endInParagraph) + VIRTUAL_HYPHEN
+                    canvas.drawText(ending, run.xPt, run.baselineYPt, runPaint)
+                    drawHyphen = false
+                } else {
+                    canvas.drawText(paraText, run.startInParagraph, run.endInParagraph,
+                        run.xPt, run.baselineYPt, runPaint)
+                }
             }
 
-            if (line.endsWithHyphen) {
+            if (drawHyphen) {
                 val hPaint = measurer.paintFor(
                     style = line.hyphenStyle,
                     fontSizePt = line.hyphenFontSize,
@@ -323,7 +365,7 @@ class A5PageRenderer(context: Context) {
                 val info = PdfDocument.PageInfo.Builder(pageW, pageH, pdfPageNumber++).create()
                 val pdfPage = pdf.startPage(info)
                 try {
-                    drawBodyPage(pdfPage.canvas, bodyPage, spec)
+                    drawBodyPage(pdfPage.canvas, bodyPage, spec, pdf = true)
                 } finally {
                     pdf.finishPage(pdfPage)
                 }

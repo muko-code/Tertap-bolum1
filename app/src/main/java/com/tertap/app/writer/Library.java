@@ -56,6 +56,12 @@ final class Library {
         return Collections.unmodifiableList(books);
     }
 
+    List<Book> booksOn(String shelfId) {
+        List<Book> result = new ArrayList<>();
+        for (Book b : books) if (shelfId.equals(shelves.shelfOf(b))) result.add(b);
+        return result;
+    }
+
     /** Finds a saved book by title using tr-TR case-insensitive + diacritic-tolerant matching. */
     Book findByTitle(String rawQuery) {
         if (rawQuery == null) return null;
@@ -76,6 +82,10 @@ final class Library {
 
     /** Creates and persists a new real `.tertap` book with default author and JUSTIFY alignment. */
     Book createBook(String rawTitle) {
+        return createBook(rawTitle, Shelves.OTHER);
+    }
+
+    Book createBook(String rawTitle, String shelfId) {
         String name = com.tertap.core.text.TurkishTextRules.nfc(rawTitle.trim());
         if (name.isEmpty()) return null;
         if (!owner.saves.flush()) return null;
@@ -83,6 +93,7 @@ final class Library {
         created.author = owner.prefs.getString("defaultAuthor", "");
         if (!owner.saves.save(created)) return null;
         books.add(created);
+        if (!Shelves.OTHER.equals(shelfId)) shelves.assign(created, shelfId);
         refresh();
         return created;
     }
@@ -208,9 +219,14 @@ final class Library {
                 text.getLayoutParams().height = chapter ? owner.dp(38) : (int) text.getTag();
                 row.setBackgroundColor(!chapter && entry.book != null && entry.book == owner.book ?
                     0xff262626 : Color.TRANSPARENT);
-                boolean visible = list == drawer && entry.chapters > 0;
-                toggle.setVisibility(visible ? View.VISIBLE : View.GONE);
-                if (visible) {
+                boolean addBook = entry.shelfId != null && entry.shelfId.equals(shelves.open);
+                boolean chapters = list == drawer && entry.chapters > 0;
+                toggle.setVisibility(addBook || chapters ? View.VISIBLE : View.GONE);
+                if (addBook) {
+                    toggle.setText("+");
+                    toggle.setContentDescription(shelves.name(entry.shelfId) + " rafına kitap ekle");
+                    toggle.setOnClickListener(v -> metadata(null, false, entry.shelfId));
+                } else if (chapters) {
                     boolean open = expanded.contains(entry.book.id);
                     toggle.setText((open ? "▾ " : "▸ ") + entry.chapters);
                     toggle.setContentDescription(entry.chapters + (open ? " bölümü kapat" : " bölümü göster"));
@@ -279,6 +295,10 @@ final class Library {
     }
 
     void metadata(Book book, boolean finish) {
+        metadata(book, finish, Shelves.OTHER);
+    }
+
+    private void metadata(Book book, boolean finish, String shelfId) {
         owner.drawer.closeDrawers();
         boolean create = book == null;
         LinearLayout form = owner.form();
@@ -304,6 +324,7 @@ final class Library {
             dialog.dismiss();
             if (create) {
                 books.add(target);
+                if (!Shelves.OTHER.equals(shelfId)) shelves.assign(target, shelfId);
                 owner.open(target, -1, 0, true);
             } else if (finish && owner.book == target) owner.desk();
             refresh();

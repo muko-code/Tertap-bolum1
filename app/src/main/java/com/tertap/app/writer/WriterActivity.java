@@ -1155,10 +1155,12 @@ public class WriterActivity extends AppCompatActivity {
         sheet.show();
     }
 
-    private void showBookList() {
-        List<Book> all = library.all();
+    private void showBookList(String shelfId) {
+        String heading = shelfId == null ? "Kitaplar" : library.shelves.name(shelfId);
+        List<Book> all = shelfId == null ? library.all() : library.booksOn(shelfId);
         if (all.isEmpty()) {
-            message("Kitaplar", "Kayıtlı kitap yok.\nYeni kitap için: yeni <ad>");
+            String prefix = shelfId == null ? "" : heading + "/ ";
+            message(heading, "Kayıtlı kitap yok.\nYeni kitap için: " + prefix + "kitap yeni <ad>");
             return;
         }
         String[] labels = new String[all.size()];
@@ -1166,7 +1168,7 @@ public class WriterActivity extends AppCompatActivity {
             Book b = all.get(i);
             labels[i] = (b == book ? "▸ " : "") + (b.status == Status.COMPLETED ? "✓ " : "") + b.title;
         }
-        dialog("Kitaplar").setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, labels) {
+        dialog(heading).setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, labels) {
             @Override public View getView(int index, View old, ViewGroup parent) {
                 return library.label(labels[index], 14);
             }
@@ -1303,6 +1305,7 @@ public class WriterActivity extends AppCompatActivity {
     // ------------------------------------------------------------------ Komut~$ engine
 
     private String pendingDeleteId;
+    private String pendingDeleteShelf;
     private String searchQuery = "";
     private boolean searchFold;
     private int searchPage = -1, searchPara = -1, searchOff = -1;
@@ -1333,7 +1336,17 @@ public class WriterActivity extends AppCompatActivity {
             return fail("Bilinmeyen komut: " + parsed.typed + " · rehber yazın");
         }
         try {
+            String shelfId = null;
+            if (parsed.shelf != null) {
+                String name = stripWrappingQuotes(parsed.shelf);
+                if (name.isEmpty()) return fail("Raf adı gerekli");
+                shelfId = library.shelves.find(name);
+                if (shelfId == null) return missingShelf(name);
+                if (cmd.equals("tasi")) return moveBook(shelfId, arg);
+            }
             switch (cmd) {
+                case "kitap":
+                    return usageError("kitap");
                 case "raf":
                     return shelfCommand(parsed.arg);
                 case "odak":
@@ -1363,26 +1376,29 @@ public class WriterActivity extends AppCompatActivity {
                     return true;
                 case "yeni":
                     if (arg.isEmpty()) {
+                        if (parsed.typed.equals("kitap")) return usageError("kitap");
                         library.metadata(null, false);
-                    } else {
-                        Book created = library.createBook(arg);
-                        if (created != null) open(created, -1, 0, true);
+                        return true;
                     }
+                    if (arg.contains("/")) return fail("Rafta kitap açmak için: <raf>/ kitap yeni <ad>");
+                    Book created = library.createBook(arg, shelfId == null ? Shelves.OTHER : shelfId);
+                    if (created == null) return fail("Kitap oluşturulamadı");
+                    open(created, -1, 0, true);
                     return true;
                 case "ac":
                     if (arg.isEmpty()) {
-                        showBookList();
+                        showBookList(shelfId);
                     } else {
-                        Book found = library.findByTitle(arg);
-                        if (found == null) return fail("Kitap bulunamadı: " + arg);
+                        Book found = shelfId == null ? library.findByTitle(arg) : exactBook(arg, shelfId);
+                        if (found == null) return shelfId == null ? fail("Kitap bulunamadı: " + arg) : false;
                         open(found, -1, 0, false);
                     }
                     return true;
                 case "kitaplar":
-                    showBookList();
+                    showBookList(shelfId);
                     return true;
                 case "sil":
-                    return deleteBookCommand(arg);
+                    return deleteBookCommand(arg, shelfId);
                 case "boyut":
                 case "punto":
                     int n = Integer.parseInt(arg);
@@ -1524,6 +1540,47 @@ public class WriterActivity extends AppCompatActivity {
         }
     }
 
+    private boolean missingShelf(String name) {
+        return fail(name + " rafı bulunamadı · önce 'raf yeni " + name + "' yazın");
+    }
+
+    // A null scope searches all shelves for a named move. Never guess from a prefix.
+    private Book exactBook(String title, String shelfId) {
+        String key = normalize(title);
+        List<Book> matches = new ArrayList<>();
+        for (Book candidate : shelfId == null ? library.all() : library.booksOn(shelfId)) {
+            if (normalize(candidate.title).equals(key)) matches.add(candidate);
+        }
+        if (matches.size() == 1) return matches.get(0);
+        if (matches.isEmpty()) {
+            fail("Kitap bulunamadı: " + title);
+        } else {
+            if (shelfId == null && matches.contains(book)) return book;
+            List<String> names = new ArrayList<>();
+            for (Book b : matches) names.add(library.shelves.name(library.shelves.shelfOf(b)));
+            String hint = shelfId == null ? " · önce <raf>/ " + title + " ile açın"
+                : " · raf listesinden seçip birinin adını değiştirin";
+            fail("Aynı adlı kitaplar: " + android.text.TextUtils.join(", ", names) + hint);
+        }
+        return null;
+    }
+
+    private boolean moveBook(String shelfId, String arg) {
+        Book target = book;
+        if (!arg.isEmpty()) {
+            String[] parts = arg.split("\\s+", 2);
+            if (parts.length != 2 || !normalize(parts[0]).equals("kitap"))
+                return fail("kullanım: taşı <raf>/ kitap <ad>");
+            target = exactBook(stripWrappingQuotes(parts[1]), null);
+            if (target == null) return false;
+        }
+        if (target == null) return fail("Önce kitap açın");
+        library.shelves.assign(target, shelfId);
+        library.refresh();
+        note("Raf · " + library.shelves.name(shelfId));
+        return true;
+    }
+
     private boolean shelfCommand(String arg) {
         Shelves shelves = library.shelves;
         if (arg.isEmpty()) {
@@ -1535,24 +1592,24 @@ public class WriterActivity extends AppCompatActivity {
         String[] parts = arg.split("\\s+", 2);
         String op = normalize(parts[0]);
         boolean create = op.equals("yeni"), delete = op.equals("sil");
-        if ((create || delete) && parts.length < 2) return usageError("raf");
+        if ((create || delete) && parts.length < 2) return fail("Raf adı gerekli");
         String name = stripWrappingQuotes(create || delete ? parts[1] : arg).trim();
-        if (name.isEmpty()) return usageError("raf");
+        if (name.isEmpty()) return fail("Raf adı gerekli");
         String id = shelves.find(name);
         if (create) {
+            if (name.contains("/")) return fail("Raf adında / kullanılamaz");
+            if (Shelves.OTHER.equals(id)) return fail("Diğer adı varsayılan rafa ayrılmıştır");
             if (id != null) return fail("Raf zaten var");
             shelves.create(name);
             note("Raf oluşturuldu · " + name);
         } else {
-            if (id == null) return fail("Raf bulunamadı");
+            if (id == null) return missingShelf(name);
             if (delete) {
                 if (Shelves.OTHER.equals(id)) return fail("Diğer rafı silinemez");
                 shelves.remove(id);
                 note("Raf silindi · Kitaplar Diğer rafında");
             } else {
-                if (book == null) return fail("Önce kitap açın");
-                shelves.assign(book, id);
-                note("Raf · " + shelves.name(id));
+                return moveBook(id, "");
             }
         }
         library.refresh();
@@ -1761,7 +1818,7 @@ public class WriterActivity extends AppCompatActivity {
         return prefixCount == 1 ? prefix : null;
     }
 
-    private boolean deleteBookCommand(String arg) {
+    private boolean deleteBookCommand(String arg, String shelfId) {
         if (arg.isEmpty()) return usageError("sil");
         String title = arg;
         boolean confirm = false;
@@ -1771,12 +1828,14 @@ public class WriterActivity extends AppCompatActivity {
             title = arg.substring(0, arg.length() - tokens[tokens.length - 1].length()).trim();
         }
         if (title.isEmpty()) return usageError("sil");
-        Book target = findBookStrict(title);
-        if (target == null) return fail("Kitap bulunamadı: " + title);
-        if (!confirm || !target.id.equals(pendingDeleteId)) {
+        Book target = shelfId == null ? findBookStrict(title) : exactBook(title, shelfId);
+        if (target == null) return shelfId == null ? fail("Kitap bulunamadı: " + title) : false;
+        if (!confirm || !target.id.equals(pendingDeleteId) || !java.util.Objects.equals(shelfId, pendingDeleteShelf)) {
             pendingDeleteId = target.id;
-            pendingPrefill = "sil " + target.title + " onayla";
-            feedback("Onay için: sil " + target.title + " onayla", false);
+            pendingDeleteShelf = shelfId;
+            String prefix = shelfId == null ? "" : library.shelves.name(shelfId) + "/ kitap ";
+            pendingPrefill = prefix + "sil " + target.title + " onayla";
+            feedback("Onay için: " + pendingPrefill, false);
             return true;
         }
         pendingDeleteId = null;

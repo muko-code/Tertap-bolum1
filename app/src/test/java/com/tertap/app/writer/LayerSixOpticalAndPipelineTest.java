@@ -163,10 +163,10 @@ public class LayerSixOpticalAndPipelineTest {
             }
             for (int off = line.getDocStart(); off <= endVisible; off++) {
                 editor.getDocumentLayout().computeCursorGeometry(
-                    editor.getDocument(), off, editor.getActiveMeasurer$app_debug(), geom
+                    editor.getDocument(), off, EditorTestAccess.activeMeasurer(editor), geom
                 );
                 int hit = editor.getDocumentLayout().hitTest(
-                    editor.getDocument(), geom.getXPt(), probeY, editor.getActiveMeasurer$app_debug()
+                    editor.getDocument(), geom.getXPt(), probeY, EditorTestAccess.activeMeasurer(editor)
                 );
                 assertEquals("Caret/hitTest mismatch on optical-margin line at offset " + off, off, hit);
             }

@@ -103,7 +103,13 @@ final class WriterBar extends PagerAdapter {
             });
             container.findViewById(R.id.command_history_up).setOnClickListener(v -> historyStep(-1));
             container.findViewById(R.id.command_history_down).setOnClickListener(v -> historyStep(1));
-            container.findViewById(R.id.command_run).setOnClickListener(v -> runCommandLine());
+            container.findViewById(R.id.command_slash).setOnClickListener(v -> {
+                int start = Math.min(input.getSelectionStart(), input.getSelectionEnd());
+                int end = Math.max(input.getSelectionStart(), input.getSelectionEnd());
+                if (start < 0) start = end = input.length();
+                input.getText().replace(start, end, "/");
+                input.setSelection(start + 1);
+            });
             parent.addView(container);
             return container;
         }
@@ -206,7 +212,9 @@ final class WriterBar extends PagerAdapter {
         feedbackMsg = message;
         feedbackView.setText(message);
         feedbackView.setVisibility(View.VISIBLE);
-        suggestionScroll.setVisibility(View.GONE);
+        // Shelf names and disambiguation hints can exceed one screen.
+        suggestionRow.setVisibility(View.GONE);
+        suggestionScroll.scrollTo(0, 0);
         suggestionArea.setVisibility(View.VISIBLE);
     }
 
@@ -219,7 +227,6 @@ final class WriterBar extends PagerAdapter {
         java.util.List<TertapCommandRegistry.Entry> hits =
             TertapCommandRegistry.suggest(text, SUGGESTION_MAX);
         if (hits.isEmpty()) {
-            suggestionScroll.setVisibility(View.GONE);
             suggestionArea.setVisibility(View.GONE);
             return;
         }
@@ -255,7 +262,7 @@ final class WriterBar extends PagerAdapter {
             suggestionRow.addView(chip, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
-        suggestionScroll.setVisibility(View.VISIBLE);
+        suggestionRow.setVisibility(View.VISIBLE);
         suggestionArea.setVisibility(View.VISIBLE);
         suggestionScroll.scrollTo(0, 0);
     }

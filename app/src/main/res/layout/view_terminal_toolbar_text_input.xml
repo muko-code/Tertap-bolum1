@@ -35,32 +35,36 @@
                 android:overScrollMode="never"
                 android:scrollbars="none">
 
-                <LinearLayout
-                    android:id="@+id/command_suggestion_row"
+                <FrameLayout
                     android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp" />
-            </HorizontalScrollView>
+                    android:layout_height="match_parent">
 
-            <TextView
-                android:id="@+id/command_feedback"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:ellipsize="end"
-                android:focusable="false"
-                android:fontFamily="monospace"
-                android:gravity="center_vertical"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:singleLine="true"
-                android:textColor="#7C7972"
-                android:textSize="12sp"
-                android:visibility="gone" />
+                    <LinearLayout
+                        android:id="@+id/command_suggestion_row"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp" />
+
+                    <TextView
+                        android:id="@+id/command_feedback"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:focusable="false"
+                        android:fontFamily="monospace"
+                        android:gravity="center_vertical"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:singleLine="true"
+                        android:textColor="#7C7972"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </HorizontalScrollView>
         </FrameLayout>
 
         <LinearLayout
@@ -157,14 +161,14 @@
                 android:textSize="12sp" />
 
             <TextView
-                android:id="@+id/command_run"
+                android:id="@+id/command_slash"
                 android:layout_width="38dp"
                 android:layout_height="match_parent"
-                android:contentDescription="Çalıştır"
+                android:contentDescription="Eğik çizgi ekle"
                 android:focusable="false"
                 android:fontFamily="monospace"
                 android:gravity="center"
-                android:text="↵"
+                android:text="/"
                 android:textColor="#E5E2DC"
                 android:textSize="16sp" />
         </LinearLayout>
