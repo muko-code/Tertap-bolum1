@@ -48,8 +48,8 @@ final class BookStore {
         Book b = new Book(json.getString("id"), json.getString("title"));
         b.author = json.optString("author", "");
         b.status = Status.valueOf(json.getString("status"));
-        b.createdAt = json.getLong("createdAt");
-        b.updatedAt = json.getLong("updatedAt");
+        b.createdAt = json.optLong("createdAt", 0L);
+        b.updatedAt = json.optLong("updatedAt", 0L);
         JSONArray pages = json.getJSONArray("pages");
         for (int i = 0; i < pages.length(); i++) {
             JSONObject page = pages.getJSONObject(i);
