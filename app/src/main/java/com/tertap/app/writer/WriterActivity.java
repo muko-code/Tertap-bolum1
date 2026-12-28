@@ -97,6 +97,7 @@ public class WriterActivity extends AppCompatActivity {
     Library library;
     DrawerLayout drawer;
     WriterBar bar;
+    WriterColors colors;
     CommandGuideSheet activeGuideSheet;
     SharedPreferences prefs;
     TertapFontManager fonts;
@@ -128,7 +129,9 @@ public class WriterActivity extends AppCompatActivity {
         super.onCreate(state);
         if (state != null) focusDeadline = state.getLong("focusDeadline");
         if (state != null && state.getBundle("exports") != null) pending.putAll(state.getBundle("exports"));
-        EdgeToEdge.enable(this, SystemBarStyle.dark(Color.BLACK), SystemBarStyle.dark(Color.BLACK));
+        EdgeToEdge.enable(this,
+            SystemBarStyle.dark(android.os.Build.VERSION.SDK_INT >= 23 ? Color.TRANSPARENT : Color.BLACK),
+            SystemBarStyle.dark(android.os.Build.VERSION.SDK_INT >= 26 ? Color.TRANSPARENT : Color.BLACK));
         setContentView(R.layout.activity_tertap);
         View root = findViewById(R.id.activity_tertap_root_view);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
@@ -145,6 +148,7 @@ public class WriterActivity extends AppCompatActivity {
             return insets;
         });
         prefs = getSharedPreferences("writer", MODE_PRIVATE);
+        colors = new WriterColors(prefs);
         size = prefs.getFloat("size", 15f);
         hyphens = prefs.getBoolean(PREF_HYPHENS, true);
         letterFlex = prefs.getBoolean(PREF_LETTER_FLEX, true);
@@ -192,6 +196,7 @@ public class WriterActivity extends AppCompatActivity {
         content.addView(editorView, -1, -1);
         content.addView(library.desk, -1, -1);
         bar = new WriterBar(this);
+        colors.apply(this);
         findViewById(R.id.status_row).setOnClickListener(v -> drawer.openDrawer(GravityCompat.START));
         drawer.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
             private boolean released;
@@ -1382,6 +1387,13 @@ public class WriterActivity extends AppCompatActivity {
                 return moveBook(shelfId, arg);
             }
             switch (cmd) {
+                case "renkler":
+                    if (arg.isEmpty()) new ColorsDialog(this).show();
+                    else if (normalize(arg).equals("varsayilan")) {
+                        colors.preset(false);
+                        colors.apply(this);
+                    } else return fail("kullanım: renkler [varsayılan]");
+                    return true;
                 case "raflar":
                     if (!arg.isEmpty()) return fail("kullanım: raflar");
                     message("Raflar", android.text.TextUtils.join("\n", shelfNames(library.shelves.ids())));

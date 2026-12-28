@@ -22,6 +22,7 @@ final class WriterBar extends PagerAdapter {
     HorizontalScrollView suggestionScroll;
     LinearLayout suggestionRow;
     TextView feedbackView;
+    private View commandPage;
     private Paragraph selected;
     private String feedbackMsg;
     static final int HISTORY_MAX = 15;
@@ -110,6 +111,8 @@ final class WriterBar extends PagerAdapter {
                 input.getText().replace(start, end, ">");
                 input.setSelection(start + 1);
             });
+            commandPage = container;
+            applyCommandColors();
             parent.addView(container);
             return container;
         }
@@ -125,7 +128,7 @@ final class WriterBar extends PagerAdapter {
                 TextView label = item == TertapKeyAction.INDENT ? indent :
                     new androidx.appcompat.widget.AppCompatTextView(owner);
                 label.setText(item.label);
-                label.setTextColor(0xffffffff);
+                label.setTextColor(owner.colors.label(0xffffffff));
                 label.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
                 label.setGravity(Gravity.CENTER);
                 label.setSingleLine();
@@ -236,7 +239,7 @@ final class WriterBar extends PagerAdapter {
             if (i > 0) {
                 TextView sep = new TextView(owner);
                 sep.setText("│");
-                sep.setTextColor(0xFF1F1F1D);
+                sep.setTextColor(owner.colors.accent(0xFF1F1F1D));
                 sep.setTextSize(12);
                 sep.setFocusable(false);
                 suggestionRow.addView(sep);
@@ -245,7 +248,7 @@ final class WriterBar extends PagerAdapter {
             chip.setText(e.display);
             chip.setTypeface(Typeface.MONOSPACE);
             chip.setTextSize(12);
-            chip.setTextColor(0xFFE5E2DC);
+            chip.setTextColor(owner.colors.label(0xFFE5E2DC));
             chip.setSingleLine(true);
             chip.setGravity(Gravity.CENTER_VERTICAL);
             chip.setFocusable(false);
@@ -293,20 +296,46 @@ final class WriterBar extends PagerAdapter {
         if (buttons[last] != null) ((TextView) buttons[last]).setText(action.label);
     }
 
+    void applyColors() {
+        pager.setBackgroundColor(owner.colors.bar(0xff000000));
+        alignment.setColorFilter(owner.colors.label(0xffffffff));
+        for (View key : buttons) {
+            if (key instanceof TextView) ((TextView) key).setTextColor(owner.colors.label(0xffffffff));
+        }
+        if (indent.isSelected()) indent.setBackgroundColor(owner.colors.accent(0xff262626));
+        alignment.setTag(null);
+        highlight(selected);
+        if (commandPage != null) applyCommandColors();
+    }
+
+    private void applyCommandColors() {
+        WriterColors colors = owner.colors;
+        commandPage.setBackgroundColor(colors.bar(0xff000000));
+        commandPage.findViewById(R.id.command_top_hairline).setBackgroundColor(colors.accent(0xff1f1f1d));
+        promptPrefix.setTextColor(colors.label(0xffc49a6c));
+        feedbackView.setTextColor(colors.label(0xff7c7972));
+        input.setTextColor(colors.label(0xffe5e2dc));
+        hintOverlay.setText(buildCommandHint());
+        for (int id : new int[]{R.id.command_history_up, R.id.command_history_down, R.id.command_greater_than}) {
+            ((TextView) commandPage.findViewById(id)).setTextColor(
+                colors.label(id == R.id.command_greater_than ? 0xffe5e2dc : 0xff7c7972));
+        }
+    }
+
     void highlight(Paragraph p) {
         selected = p;
         if (buttons[0] == null) return;
         boolean active = p != null && p.indent;
         if (indent.isSelected() != active) {
             indent.setSelected(active);
-            if (active) indent.setBackgroundColor(0xff262626);
+            if (active) indent.setBackgroundColor(owner.colors.accent(0xff262626));
             else indent.setBackgroundResource(android.R.drawable.list_selector_background);
         }
         Align mode = p == null ? Align.J : p.align;
         if (alignment.getTag() == mode && alignment.isSelected() == (p != null)) return;
         alignment.setTag(mode);
         alignment.setSelected(p != null);
-        alignment.setBackgroundColor(p == null ? 0xff000000 : 0xff262626);
+        alignment.setBackgroundColor(p == null ? owner.colors.bar(0xff000000) : owner.colors.accent(0xff262626));
         switch (mode) {
             case L: icon(R.drawable.align_l, "Sola yaslı"); break;
             case C: icon(R.drawable.align_c, "Ortalanmış"); break;
@@ -327,7 +356,7 @@ final class WriterBar extends PagerAdapter {
     CharSequence buildCommandHint() {
         float density = owner.getResources().getDisplayMetrics().density;
         android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
-        int muted = 0xFF55524C;
+        int muted = owner.colors.label(0xFF55524C);
 
         int s0 = sb.length();
         sb.append("Rehber için ");
@@ -336,7 +365,7 @@ final class WriterBar extends PagerAdapter {
 
         int s1 = sb.length();
         sb.append("rehber");
-        sb.setSpan(new PillSpan(0xFF161614, 0xFFE5E2DC, 0, density, 4f, 0f), s1, sb.length(),
+        sb.setSpan(new PillSpan(owner.colors.accent(0xFF161614), owner.colors.label(0xFFE5E2DC), 0, density, 4f, 0f), s1, sb.length(),
             android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 
         int s2 = sb.length();

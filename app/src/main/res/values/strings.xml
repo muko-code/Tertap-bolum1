@@ -3,4 +3,6 @@
     <string name="app_name" translatable="false">Tertap</string>
     <string name="application_name">@string/app_name</string>
     <string name="action_open_settings">Yazma ayarları</string>
+    <string name="action_new_shelf">Yeni raf</string>
+    <string name="action_new_shelf_book">Yeni kitap</string>
 </resources>

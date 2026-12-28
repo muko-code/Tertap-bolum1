@@ -286,6 +286,13 @@ class TertapEditorView @JvmOverloads constructor(
     val selectionStart: Int get() = imeController.selectionStart
     val selectionEnd: Int get() = imeController.selectionEnd
     val hasSelection: Boolean get() = imeController.hasSelection
+    fun setScreenInk(color: Int?) {
+        textMeasurer.screenInk = color
+        cursorPaint.color = color ?: fontState.textColor(false)
+        composingPaint.color = color ?: 0xAAFFFFFF.toInt()
+        invalidate()
+    }
+
     val fontState: FontState get() = textMeasurer.fontState
     val hyphenationEnabled: Boolean get() = documentLayout.hyphenationEnabled
 
@@ -409,7 +416,7 @@ class TertapEditorView @JvmOverloads constructor(
         documentLayout.config = layoutConfig
         documentLayout.fontSignature = fontSignatureFor(newState)
         textMeasurer.updateConfiguration(newState.copy(sizeSp = fontSizePt), layoutConfig)
-        cursorPaint.color = newState.textColor(heading = false)
+        cursorPaint.color = textMeasurer.screenInk ?: newState.textColor(heading = false)
         rebuildLayoutForCurrentDocument(preserveScroll = true, ensureCursorOnDone = sizeChanged && cursorWasVisible)
     }
 

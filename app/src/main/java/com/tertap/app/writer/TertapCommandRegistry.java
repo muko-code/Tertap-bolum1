@@ -116,7 +116,7 @@ final class TertapCommandRegistry {
 
     private static final Map<String, String> ALIASES = new HashMap<>();
     private static final Set<String> HEADS = new HashSet<>(Arrays.asList(
-        "lisans", "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "font",
+        "renkler", "lisans", "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "font",
         "tireleme", "esneklik", "noktalama", "ice", "disa", "kaydet", "kapat", "duraklat", "bitir", "devam", "git",
         "sayfa", "sonraki", "onceki", "bolum", "bul", "degistir", "hizala", "isim", "ad", "yazar",
         "gonder", "paylas", "bilgi", "istatistik", "raflar", "raf", "kelime", "odak", "tasi"));
@@ -248,6 +248,7 @@ final class TertapCommandRegistry {
         list.add(new Entry(c, "değiştir (Eski) > (Yeni)", "Tümünü değiştir", "değiştir ", true));
 
         c = Category.GORUNUM;
+        list.add(new Entry(c, "renkler", "Renk ayarlarını aç", "renkler", true));
         list.add(new Entry(c, "yazı kitap", "Kitap yazı tipi (Roboto Serif)", "yazı kitap", true));
         list.add(new Entry(c, "yazı sade", "Sade terminal yazı tipi", "yazı sade", true));
         list.add(new Entry(c, "boyut (10-32)", "Yazı boyutu (ör. boyut 16)", "boyut ", true));

@@ -94,6 +94,19 @@
                         android:background="@null"
                         android:contentDescription="@string/action_open_settings"
                         app:tint="#ffffff" />
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+                    <ImageButton
+                        android:id="@+id/new_shelf_button"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@null"
+                        android:padding="0dp"
+                        android:scaleType="center"
+                        android:src="@drawable/ic_new_shelf"
+                        android:contentDescription="@string/action_new_shelf" />
                 </LinearLayout>
 
                 <ListView

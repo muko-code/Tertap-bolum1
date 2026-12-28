@@ -233,9 +233,10 @@ public class SlashCommandsTest {
         assertEquals(View.GONE, header.getChildAt(1).getVisibility());
         list.performItemClick(null, 0, 0);
         header = (ViewGroup) list.getAdapter().getView(0, header, list);
-        TextView plus = (TextView) header.getChildAt(1);
+        android.widget.ImageButton plus = (android.widget.ImageButton) header.getChildAt(1);
         assertEquals(View.VISIBLE, plus.getVisibility());
-        assertEquals("+", plus.getText());
+        assertEquals("Yeni kitap", plus.getContentDescription());
+        assertNotNull(plus.getDrawable());
         plus.performClick();
         assertEquals(id, shelves.open);
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();

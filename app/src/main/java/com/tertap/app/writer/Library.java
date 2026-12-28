@@ -12,7 +12,8 @@ import static com.tertap.app.writer.Book.*;
 final class Library {
     private final WriterActivity owner;
     final LinearLayout desk;
-    private final ListView recent, drawer;
+    final ListView recent;
+    private final ListView drawer;
     private final List<Book> books;
     private final BookStore store;
     final Shelves shelves;
@@ -42,6 +43,7 @@ final class Library {
         desk.addView(importBtn, -1, -2);
         recent = new ListView(owner);
         desk.addView(recent, -1, -1);
+        owner.findViewById(R.id.new_shelf_button).setOnClickListener(v -> newShelf());
         owner.findViewById(R.id.new_session_button).setOnClickListener(v -> metadata(null, false));
         refresh();
     }
@@ -205,12 +207,18 @@ final class Library {
         int first = list.getFirstVisiblePosition();
         int top = list.getChildCount() == 0 ? 0 : list.getChildAt(0).getTop();
         list.setAdapter(new ArrayAdapter<Entry>(owner, R.layout.item_terminal_sessions_list, data) {
+            @Override public int getViewTypeCount() { return 2; }
+            @Override public int getItemViewType(int position) {
+                return data.get(position).shelfId == null ? 0 : 1;
+            }
+
             @Override public View getView(int i, View recycled, ViewGroup parent) {
                 Entry entry = data.get(i);
                 boolean chapter = entry.page >= 0;
-                LinearLayout row = recycled instanceof LinearLayout ? (LinearLayout) recycled : newRow();
+                LinearLayout row = recycled instanceof LinearLayout ? (LinearLayout) recycled : newRow(entry.shelfId != null);
                 TextView text = (TextView) row.getChildAt(0);
-                TextView toggle = (TextView) row.getChildAt(1);
+                int ink = list == drawer ? owner.colors.label(Color.WHITE) : owner.colors.deskInk();
+                text.setTextColor(ink);
                 text.setText(entry.label);
                 text.setTypeface(Typeface.MONOSPACE, chapter ? Typeface.NORMAL : Typeface.BOLD);
                 text.setTextSize(chapter ? 12 : 14);
@@ -218,15 +226,19 @@ final class Library {
                 text.setMaxLines(chapter ? 1 : 2);
                 text.getLayoutParams().height = chapter ? owner.dp(38) : (int) text.getTag();
                 row.setBackgroundColor(!chapter && entry.book != null && entry.book == owner.book ?
-                    0xff262626 : Color.TRANSPARENT);
-                boolean addBook = entry.shelfId != null && entry.shelfId.equals(shelves.open);
+                    owner.colors.accent(0xff262626) : Color.TRANSPARENT);
+                if (entry.shelfId != null) {
+                    ImageButton add = (ImageButton) row.getChildAt(1);
+                    add.setColorFilter(ink);
+                    add.setVisibility(entry.shelfId.equals(shelves.open) ? View.VISIBLE : View.GONE);
+                    add.setOnClickListener(v -> metadata(null, false, entry.shelfId));
+                    return row;
+                }
+                TextView toggle = (TextView) row.getChildAt(1);
+                toggle.setTextColor(ink);
                 boolean chapters = list == drawer && entry.chapters > 0;
-                toggle.setVisibility(addBook || chapters ? View.VISIBLE : View.GONE);
-                if (addBook) {
-                    toggle.setText("+");
-                    toggle.setContentDescription(shelves.name(entry.shelfId) + " rafına kitap ekle");
-                    toggle.setOnClickListener(v -> metadata(null, false, entry.shelfId));
-                } else if (chapters) {
+                toggle.setVisibility(chapters ? View.VISIBLE : View.GONE);
+                if (chapters) {
                     boolean open = expanded.contains(entry.book.id);
                     toggle.setText((open ? "▾ " : "▸ ") + entry.chapters);
                     toggle.setContentDescription(entry.chapters + (open ? " bölümü kapat" : " bölümü göster"));
@@ -278,7 +290,7 @@ final class Library {
         });
     }
 
-    private LinearLayout newRow() {
+    private LinearLayout newRow(boolean shelf) {
         LinearLayout row = new LinearLayout(owner);
         row.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         TextView title = (TextView) owner.getLayoutInflater().inflate(R.layout.item_terminal_sessions_list, row, false);
@@ -286,12 +298,48 @@ final class Library {
         title.setBackground(null);
         title.setTextColor(Color.WHITE);
         row.addView(title, new LinearLayout.LayoutParams(0, title.getLayoutParams().height, 1f));
+        if (shelf) {
+            ImageButton add = new ImageButton(owner);
+            add.setBackground(null);
+            add.setPadding(0, 0, 0, 0);
+            add.setScaleType(ImageView.ScaleType.CENTER);
+            add.setImageResource(R.drawable.ic_new_book);
+            add.setContentDescription(owner.getString(R.string.action_new_shelf_book));
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(owner.dp(48), owner.dp(48));
+            size.gravity = Gravity.CENTER_VERTICAL;
+            row.addView(add, size);
+            return row;
+        }
         TextView toggle = label("", 14);
         toggle.setFocusable(false);
         toggle.setGravity(Gravity.CENTER);
         toggle.setMinWidth(owner.dp(52));
         row.addView(toggle, -2, -1);
         return row;
+    }
+
+    private void newShelf() {
+        LinearLayout form = owner.form();
+        EditText name = owner.field(form, "Raf adı", "");
+        AlertDialog dialog = owner.dialog(owner.getString(R.string.action_new_shelf))
+            .setView(owner.scroll(form)).setPositiveButton("Kaydet", null)
+            .setNegativeButton("İptal", null).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (!owner.command("raf yeni " + name.getText().toString().trim())) {
+                name.setError(owner.lastFeedback());
+                return;
+            }
+            dialog.dismiss();
+            drawer.setSelection(shelves.ids().indexOf(shelves.open));
+        });
+        name.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        name.setOnEditorActionListener((v, action, event) -> {
+            if (event == null || event.getAction() == KeyEvent.ACTION_DOWN)
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            return true;
+        });
+        owner.keyboard(name);
     }
 
     void metadata(Book book, boolean finish) {
