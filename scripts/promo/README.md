@@ -4,10 +4,21 @@ GitHub'da [Tertap tanıtım videosu](https://github.com/muko-code/Tertap-bolum1/
 
 Arşivdeki `tertap-tanitim.mp4` sessiz, 1920 × 1080 piksel, 30 FPS hızında bir H.264 videosudur. FFprobe 60 saniyeyi ve çözülen 1800 kareyi doğruladıktan sonra dosya yüklenir.
 
-## Düzenleme
+## Animasyon ve zamanlama
 
-- `scene.js` içindeki `cues` dizisinde her satırın başlangıç ve bitiş saniyesi, metni, dikey konumu ve yazı boyutu bulunur. Bitiş anı aralığa dahil değildir. Aynı anda biten satırlar ekranda birlikte kalır.
-- `stage.html` yazı tiplerini ve CSS geçişlerini tanımlar. Playwright, her karede zamanı kare numarasından hesaplar. Canvas çıktısı PNG olarak doğrudan FFmpeg'e akar.
+`scene.js` içindeki `window.renderFrame(frameIndex)` fonksiyonu 0 ile 1799 arasında bir tam sayı alır. Her çağrıda Canvas sıfırlanır ve sahne, kare numarasının 30'a bölünmesiyle bulunan zamana göre çizilir. Önceki kareye veya tarayıcının saatine ihtiyaç duyulmaz. Playwright yazı tipleri ve logo yüklendikten sonra kareleri PNG olarak FFmpeg'e aktarır.
+
+| Kareler | Hareket |
+| --- | --- |
+| 0–209 | Sözcükler girdaba kapılır. Küre büyüyerek ekranı kaplar. |
+| 210–449 | Logo parçaları birleşir. Dikey şeritler açılır. |
+| 450–779 | Raflar ve kitaplar iner. İki kanat ortadan açılıp sola katlanır. |
+| 780–1079 | Yazılar maskelerin içinden yükselip bir ışık çizgisine sıkışır. |
+| 1080–1349 | Arama metni iki yönden girer ve üç panele ayrılır. |
+| 1350–1619 | Çıktı metinlerini taşıyan paneller kürede birleşir. |
+| 1620–1799 | Son mesaj yükselir. Logo, marka adı ve mağaza metni yerleşir. |
+
+`art.js` tipografiyi, damlaları ve logo katmanlarını çizer. `assets/tertap.png` uygulamadaki şeffaf `mipmap-xxxhdpi/ic_launcher_foreground.png` dosyasının kopyasıdır. `stage.html` depodaki Roboto Serif ve npm ile gelen Manrope yazı tiplerini yükler.
 
 ## Yerel doğrulama
 

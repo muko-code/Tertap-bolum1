@@ -1,246 +1,303 @@
 'use strict';
 
-const canvas = document.querySelector('canvas');
-const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
-const { width, height } = canvas;
-const ivory = '#fff6e3';
-const amber = '#ffc477';
-const sans = '"Manrope Variable"';
-const display = 'Display';
-const accent = { face: display, color: amber };
-const brand = { face: display, weight: 560, letters: true, duration: 1 };
-const fast = { duration: 0.36, out: 0.2 };
-const left = { x: 210, align: 'left', motion: 'slide' };
-
-// Seconds, text, optical centre and type size. Lines sharing an end time build together.
-const cues = [
-    [0, 1.04, 'Zihin.', 540, 246, { ...fast, ...accent, motion: 'focus' }],
-    [0.99, 3.08, 'Fikirler birikir.', 444, 137, { ...fast, x: 835, motion: 'slide' }],
-    [1.91, 3.08, 'Planlar çoğalır.', 620, 148, { ...fast, ...accent, x: 1050 }],
-    [3.04, 4.63, 'Her şey birbirine karışır.', 540, 122, { ...fast, motion: 'focus' }],
-    [4.61, 6, 'Bir düzen gerekir.', 540, 148, { ...fast, color: amber }],
-
-    [6, 15, 'Tertap.', 540, 296, { ...brand, shift: -105, shiftAt: 8.8 }],
-    [9.12, 15, 'Düşünceleriniz için', 676, 72, { weight: 450 }],
-    [10.42, 15, 'tertipli bir alan.', 776, 86, accent],
-
-    [15, 17.45, 'İç içe düzen.', 540, 174, { ...left, letters: true }],
-    [17.39, 21, 'Klasörler.', 350, 130, left],
-    [18.27, 21, 'Bölümler.', 529, 130, { ...left, x: 350 }],
-    [19.22, 21, 'Sayfalar.', 708, 136, { ...left, ...accent, x: 490 }],
-    [20.94, 24, 'Notlarınızı katman katman', 464, 101],
-    [21.44, 24, 'yerleştirin.', 620, 154, accent],
-
-    [24, 26.9, 'Göz yormayan', 438, 114, { weight: 430 }],
-    [24.51, 26.9, 'sadelik.', 620, 188, { ...accent, letters: true }],
-    [26.84, 30.12, 'Karmaşa yok.', 453, 112],
-    [28.12, 30.12, 'Gereksiz düğmeler yok.', 609, 112, { color: amber }],
-    [30.06, 33, 'Sadece siz ve', 450, 103, { weight: 430 }],
-    [30.43, 33, 'fikirleriniz.', 615, 166, { ...accent, motion: 'focus' }],
-
-    [33, 36.47, 'Aradığınızı', 434, 148, left],
-    [33.56, 36.47, 'saniyeler içinde bulun.', 615, 99, { ...left, ...accent }],
-    [36.41, 39.27, 'Etiketlerle', 454, 127, { ...left, weight: 450 }],
-    [36.77, 39.27, 'gruplayın.', 631, 166, { ...left, color: amber }],
-    [39.21, 42, 'Tek bir kelimeyle', 447, 119],
-    [39.64, 42, 'ulaşın.', 618, 163, { ...accent, letters: true }],
-
-    [42, 45.28, 'Verileriniz tamamen', 451, 110],
-    [42.61, 45.28, 'cihazınızda kalır.', 617, 132, accent],
-    [45.22, 47.31, 'İnternet gerekmez.', 540, 124, { motion: 'focus' }],
-    [47.25, 50, 'Kendi notlarınızın', 453, 110, { weight: 460 }],
-    [47.61, 50, 'sahibi siz olun.', 617, 133, accent],
-
-    [50, 52.7, 'Tek dokunuşla', 451, 116, left],
-    [50.43, 52.7, 'düzenli belgeler.', 610, 127, { ...left, ...accent }],
-    [52.64, 55, 'Paylaşmaya hazır', 449, 113],
-    [52.98, 55, 'çıktılar.', 610, 160, { ...accent, motion: 'slide' }],
-
-    [55, 57.11, 'Zihninizi hafifletin.', 540, 139, { ...accent, motion: 'focus' }],
-    [57.05, 60, 'Tertap.', 455, 279, { ...brand, duration: 0.7, out: 0 }],
-    [57.94, 60, 'Google Play Store üzerinde.', 707, 63, { weight: 490, out: 0 }],
-];
-
-const tracks = {};
-const clamp = value => Math.max(0, Math.min(1, value));
-
-function sample(name, progress) {
-    const track = tracks[name];
-    track.animation.currentTime = clamp(progress) * 1000;
-    return track.style;
-}
-
-function ease(progress) {
-    return Number(sample('move', progress).opacity);
-}
-
-function layout([start, end, text, y, size, options = {}]) {
-    if (!/^[ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZabcçdefgğhıijklmnoöprsştuüvyz. ]+$/u.test(text)) throw new Error(text);
-    const { face = sans, weight = face === display ? 410 : 600,
-        x = width / 2, align, letters, color = ivory, motion = 'rise',
-        duration = 0.75, out = 0.38, shift = 0, shiftAt = 0 } = options;
-    const font = `${weight} ${size}px ${face}`;
-    const spacing = -size * (face === display ? 0.021 : 0.027) + 'px';
-    ctx.font = font;
-    ctx.letterSpacing = spacing;
-    const measure = str => ctx.measureText(str).width;
-    const lineWidth = measure(text);
-    const origin = align === 'left' ? x : x - lineWidth / 2;
-    if (origin < 96 || origin + lineWidth > width - 96) {
-        throw new Error(`Metin güvenli alanı aşıyor: ${text} (${lineWidth}px)`);
-    }
-
-    // Measure full prefixes to preserve kerning when letters arrive separately.
-    const parts = [...text.matchAll(letters ? /\S/gu : /\S+/gu)];
-    const tokens = parts.map(({ 0: word, index }, i) => {
-        const w = measure(word);
-        const right = measure(text.slice(0, index + word.length));
-        return {
-            word, x: origin + right - w / 2,
-            delay: motion === 'slide' && !letters ? 0 : i * Math.min(letters ? 0.065 : 0.11, duration * 0.65 / parts.length),
-            ink: word === '.' ? amber : color,
-        };
+function mind(t) {
+    velvet(t);
+    const swirl = ease(t, 3.95, 5.46);
+    const mix = ease(t, 4.57, 5.5);
+    const radius = 283 + 7 * sin(t * 5);
+    // Four text baselines follow a common rotating plane, maintaining their separation.
+    group(X, Y, 5.4 * swirl ** 2, 1 - swirl, () => {
+        for (let i = 0; i < 9; i++) {
+            const turn = -0.21 + i * 0.05 + sin(t * 0.86) * 0.19;
+            const r = 870 + i * 45, h = 490 + i * 16;
+            group(0, 0, turn, 1, () => {
+                ctx.beginPath();
+                ctx.ellipse(0, 0, r, h, 0, 0, tau);
+                ctx.strokeStyle = i === 0 ? '#ffc4709c' : '#85edda4a';
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+                const a = t * 0.6 + i * 2.3;
+                spark(cos(a) * r, sin(a) * h, 9, gold);
+            });
+        }
+        const move = ease(t, 0.72, 2.18);
+        type('Zihin.', -310 * move, 0, 238 - 48 * move, gold, { face: serif, enter: phase(t, 0, 0.72) });
+        type('Fikirler birikir.', -360 + 58 * sin(t), -238 + 18 * sin(t * 2), 96, ivory,
+            { enter: phase(t, 0.82, 1.65), from: -1 });
+        type('Planlar çoğalır.', 380 + 26 * cos(t * 2), 24 * cos(t), 89, ivory,
+            { enter: phase(t, 1.78, 2.6) });
+        type('Her şey birbirine karışır.', 90 + 74 * cos(t), 240 + 26 * sin(t), 91, '#a8f4d9',
+            { enter: phase(t, 2.76, 3.64) });
     });
-
-    return time => {
-        if (time < start || time >= end) return;
-        const baseline = y + size * 0.33 + shift * ease((time - shiftAt) / 1.05);
-        ctx.font = font;
-        ctx.letterSpacing = spacing;
-        ctx.textAlign = 'center';
-        for (const token of tokens) {
-            const elapsed = time - start - token.delay;
-            if (elapsed < 0) continue;
-            const leaving = time > end - out;
-            const style = leaving ? sample('exit', 1 - (end - time) / out)
-                : sample(motion, elapsed / duration);
-            const transform = new DOMMatrix(style.transform);
-            ctx.save();
-            ctx.globalAlpha = Number(style.opacity);
-            ctx.translate(token.x, baseline - size * 0.33);
-            ctx.transform(transform.a, transform.b, transform.c, transform.d,
-                transform.e * size / 130, transform.f * size / 130);
-            ctx.fillStyle = token.ink;
-            ctx.fillText(token.word, 0, size * 0.33);
-            ctx.restore();
+    if (t < 4.18) return;
+    if (t < 5.55) {
+        for (let i = 0; i < 6; i++) {
+            const a = i * tau / 6 + swirl * 5;
+            const distance = 520 * (1 - mix);
+            const r = (32 + 89 * mix) * sin(Math.PI * phase(t, 4.18, 5.55));
+            group(X + distance * cos(a), Y + distance * sin(a), a, r, () => {
+                liquidPath(t + i, 1.25);
+                ctx.fillStyle = [gold, '#47d6b7', '#ff8b52'][i % 3];
+                ctx.fill();
+            });
         }
-    };
+    }
+    dive(t, 6.36, 7, radius * mix, () => velvet(t, true));
+    const enter = phase(t, 5.14, 5.68), leave = phase(t, 6.1, 6.46);
+    type('Bir düzen', X, 487, 81, ink, { enter, leave });
+    type('gerekir.', X, 590, 98, ink, { face: serif, enter, leave });
 }
 
-// Centre, radii, tilt, twist and brightness of the moving filaments.
-// The same curves travel through every cut, from tangled loops to open arcs.
-const orbit = [960, 550, 1100, 599, -0.21, 0.43, 0.85];
-const layers = [1830, 610, 490, 810, 0.49, 0.45, 1];
-const horizon = [780, 1650, 1540, 735, -0.15, 0.24, 0.86];
-const poses = [
-    [0, [960, 540, 890, 450, 0.24, 0.6, 0.8]],
-    [3.8, [960, 530, 1190, 405, -0.5, 1.45, 0.76]],
-    [6.7, orbit],
-    [14, [935, 570, 1210, 690, 0.14, 0.35, 1]],
-    [15.9, layers],
-    [20.1, [1760, 570, 410, 605, 0.05, 0.1, 1]],
-    [21.8, orbit],
-    [24.9, horizon],
-    [30, [1100, 1830, 1580, 810, 0.13, 0.18, 0.5]],
-    [32.3, horizon],
-    [34, [1610, 486, 345, 430, -0.55, 0.68, 1]],
-    [38.6, [1570, 555, 285, 380, 0.7, 0.37, 1]],
-    [40.2, orbit],
-    [44.5, [960, 550, 970, 485, 0, 0.06, 0.74]],
-    [46.7, orbit],
-    [49.4, [960, 540, 1210, 670, -0.4, 0.38, 0.88]],
-    [50.9, layers],
-    [52, [1860, 540, 385, 750, -0.35, 0.28, 1]],
-    [53.7, horizon],
-    [55.2, [975, 1580, 1500, 620, 0.16, 0.35, 1]],
-    [57.7, orbit],
-    [60, [960, 545, 1060, 590, 0.04, 0.38, 0.85]],
+function brand(t, final) {
+    velvet(t, !final);
+    if (final) {
+        const lift = ease(t, 54.9, 56.3);
+        type('Zihninizi hafifletin.', X, Y - 695 * lift, 135, gold,
+            { face: serif, enter: phase(t, 54, 54.86) });
+        monogram(t, t - 55.62, 347, 290, true);
+        type('Tertap.', X, 727, 166, ivory, { face: serif, weight: 565, enter: phase(t, 56.63, 57.58) });
+        type('Google Play Store üzerinde.', X, 888, 63, gold, { enter: phase(t, 57.41, 58.45), weight: 510 });
+        return;
+    }
+    const lift = ease(t, 8.61, 10.21);
+    monogram(t, t - 7, Y - 198 * lift, 413 - 148 * lift, false);
+    type('Tertap.', X, 706, 171, ivory, { face: serif, weight: 565, enter: phase(t, 9.55, 10.62) });
+    type('Düşünceleriniz için tertipli bir alan.', X, 877, 68, gold,
+        { enter: phase(t, 10.74, 12.04), weight: 480 });
+}
+
+const shelves = [
+    ['#084555', '#149789', ivory, '#7de0bf'],
+    ['#ffca66', '#ff9952', ink, '#fff3ac'],
+    ['#ac3747', '#e46348', ivory, '#ffb773'],
 ];
+const formats = [
+    ['#f4a443', '#ffda7b', ink, '#fff0ac'],
+    ['#813957', '#d44841', ivory, '#ff996c'],
+    ['#08797a', '#0b4055', ivory, '#75ebd1'],
+];
+const panelWidth = W / 3;
 
-function poseAt(time) {
-    const next = poses.findIndex(([at]) => at > time);
-    const [start, from] = poses[next - 1];
-    const [end, to] = poses[next];
-    const p = ease((time - start) / (end - start));
-    return from.map((v, i) => v + (to[i] - v) * p);
-}
-
-function bloom(x, y, radius, rgb, alpha) {
-    const light = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    light.addColorStop(0, `rgba(${rgb},${alpha})`);
-    light.addColorStop(1, `rgba(${rgb},0)`);
-    ctx.fillStyle = light;
-    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-}
-
-function backdrop(time) {
-    const [x, y, rx, ry, angle, twist, intensity] = poseAt(time);
-    const pulse = Math.sin(time * 0.76);
-    ctx.fillStyle = '#060b17';
-    ctx.fillRect(0, 0, width, height);
-    bloom(390 + 210 * pulse, 20, 1250, '35,72,127', 0.43);
-    bloom(1630, 1060, 1180, '21,46,88', 0.33);
-
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle + 0.045 * pulse);
-    ctx.globalAlpha = intensity;
-    const gold = '255,165,65';
-    const blue = '95,156,255';
-    const glint = 1.06 + 0.54 * Math.sin(0.57 * time) + (x - 960) / 680;
-    const gx = rx * Math.cos(glint);
-    const gy = ry * Math.sin(glint);
-    bloom(gx, gy, 550, gold, 0.21);
-    bloom(-gx, -gy, 490, blue, 0.16);
-    const stroke = ctx.createLinearGradient(-gx, -gy, gx, gy);
-    stroke.addColorStop(0, '#88bfff');
-    stroke.addColorStop(0.39, '#526ba122');
-    stroke.addColorStop(0.6, '#87593233');
-    stroke.addColorStop(0.93, '#ffac52');
-    stroke.addColorStop(1, '#ffe2a9');
-    ctx.strokeStyle = stroke;
-    for (let i = -22; i <= 22; i++) {
-        const u = i / 22;
-        const rotation = u * twist + 0.07 * Math.sin(time * 0.86 + 3 * u);
-        const a = rx + 140 * u;
-        const b = ry + 105 * u;
-        const offset = 78 * Math.sin(u * 2 + time * 0.43);
-        ctx.globalAlpha = intensity * (i === 0 ? 0.93 : 0.28 * (1 - u * u));
-        ctx.lineWidth = i === 0 ? 2.2 : 1.3;
-        ctx.beginPath();
-        ctx.ellipse(offset, 0, a, b, rotation, 0, Math.PI * 2);
-        ctx.stroke();
-
-        if (i === 0) {
-            const px = offset + gx * Math.cos(rotation) - gy * Math.sin(rotation);
-            const py = gx * Math.sin(rotation) + gy * Math.cos(rotation);
-            bloom(px, py, 112, gold, 0.21);
-            bloom(px, py, 28, gold, 0.56);
-            ctx.fillStyle = '#fff1c5';
-            ctx.beginPath();
-            ctx.arc(px, py, 5, 0, Math.PI * 2);
-            ctx.fill();
+function panel(i, t, colors) {
+    const [top, bottom, , edge] = colors[i];
+    const x = i * panelWidth;
+    fill(linear(x, 0, x + panelWidth, H, top, bottom), x - 1, 0, panelWidth + 2, H);
+    const sway = sin(i * 3 + t * 0.94);
+    for (let k = 0; k < 2; k++) {
+        const cx = x + panelWidth * (0.5 + 0.13 * sway * (k ? 1 : -1));
+        const cy = k ? 1200 : -120;
+        for (let j = 0; j < 10; j++) {
+            const r = 324 + 12 * j + 30 * sin(t + i + 2 * k);
+            ring(cx, cy, r, edge + (j === 9 ? '94' : '40'), j === 9 ? 2 : 1.3);
         }
+        spark(cx, cy + (k ? -1 : 1) * (432 + 30 * sin(t + i + 2 * k)), 13, edge);
+    }
+}
+
+const source = document.createElement('canvas');
+source.width = W;
+source.height = H;
+
+// Vertical pleats carry the outgoing artwork with them, then stretch into columns.
+function split(t, start, end, colors, outgoing) {
+    outgoing();
+    source.getContext('2d').drawImage(canvas, 0, 0);
+    for (let i = 0; i < 3; i++) {
+        const x = i * panelWidth;
+        const p = ease(t, start + 0.13 * i, end - 0.13 * (2 - i));
+        const slide = H * p;
+        const flip = i === 1;
+        clip(x, 0, panelWidth, H, () => {
+            panel(i, t, colors);
+            if (p === 1) return;
+            const stretch = H * (1 + 0.36 * sin(p * Math.PI));
+            const top = flip ? H - slide - stretch : slide;
+            ctx.drawImage(source, x, 0, panelWidth, H, x, top, panelWidth, stretch);
+            fill(gold, x, (flip ? H - slide : slide) - 4, panelWidth, 8);
+        });
+    }
+}
+
+function library(t) {
+    const labels = ['Raflar.', 'Kitaplar.', 'İç içe düzen.'];
+    for (let i = 0; i < 3; i++) {
+        const x = i * panelWidth, start = 15 + i * 0.79;
+        clip(x, 0, panelWidth, H, () => {
+            panel(i, t, shelves);
+            const p = phase(t, start, start + 1.04);
+            const y = Y - 700 * (1 - p) ** 3 + 54 * sin(3 * Math.PI * p) * (1 - p);
+            type(labels[i], x + panelWidth / 2, y, 122, shelves[i][2],
+                { face: i === 1 ? serif : sans, weight: 600, max: 542 });
+        });
+    }
+}
+
+// The left and right leaves share a hinge. Artwork and ink foreshorten together.
+function spread(t) {
+    const open = ease(t, 19.15, 20.65);
+    const turn = ease(t, 24.46, 26);
+    if (open < 1) library(t);
+    if (turn > 0) warm(t);
+    const spine = X * (1 - turn) ** 2;
+    for (const side of [-1, 1]) {
+        const width = side === -1 ? open * spine : X * open * (1 - turn ** 2);
+        if (!width) continue;
+        ctx.save();
+        ctx.translate(spine, 0);
+        ctx.scale(width / X, 1);
+        ctx.translate(-X, 0);
+        clip(side < 0 ? 0 : X - 1, 0, X + 1, H, () => {
+            fill(linear(0, 0, W, H, '#602344', '#90213c', '#b34438'));
+            waves(t, honey, 149);
+            waves(t + 2, honey, 126, true);
+            type('Her fikir kendi rafında.', X, 448, 122, ivory,
+                { enter: phase(t, 19.59, 20.64) });
+            type('Her not kendi kitabında.', X, 636, 121, gold,
+                { face: serif, enter: phase(t, 20.77, 21.9) });
+            const bend = 0.1 + 0.85 * sin(Math.PI * (open - turn));
+            const shade = linear(X, 0, X + side * X, 0, '#341327b5', '#ffc07850', '#77153720', '#52173777');
+            ctx.globalAlpha = bend;
+            fill(shade);
+        });
+        ctx.restore();
+    }
+}
+
+function warm(t) {
+    fill(linear(0, H, W, 0, '#ffc777', '#ffebbd', '#fff0cd'));
+    waves(t, honey, 168);
+    waves(t + 1.3, honey, 106, true);
+}
+
+function simplicity(t) {
+    warm(t);
+    const flatten = ease(t, 34.36, 35.05);
+    ctx.save();
+    ctx.translate(X, Y);
+    ctx.scale(1 + flatten * 0.13, 1 - flatten);
+    const shots = [
+        [26, 28.79, 'Göz yormayan', 'sadelik.'],
+        [28.79, 31.86, 'Karmaşa yok.', 'Gereksiz kalabalık yok.'],
+        [31.86, 35.05, 'Sadece siz ve', 'yazdıklarınız.'],
+    ];
+    for (const [a, b, first, second] of shots) {
+        if (t < a || t >= b) continue;
+        type(first, 0, -100, 118, ink, { enter: phase(t, a, a + 0.7),
+            leave: b < 35 ? phase(t, b - 0.65, b - 0.16) : 0 });
+        type(second, 0, 91, 159, rust, { face: serif, max: 1530, enter: phase(t, a + 0.36, a + 1.21),
+            leave: b < 35 ? phase(t, b - 0.47, b) : 0 });
     }
     ctx.restore();
+    if (!flatten) return;
+    const pull = ease(t, 34.97, 36);
+    const edge = W * (1 - pull);
+    clip(edge, 0, W - edge, H, () => search(t));
+    const length = 850 * flatten * (1 - pull);
+    const middle = edge * 0.5;
+    glow(edge, Y, 200, '#ffe981a0');
+    fill(linear(middle - length, Y, middle + length, Y, '#e48439', ivory, '#ffae31'),
+        middle - length, Y - flatten * 4, 2 * length, 8 * flatten);
+    spark(middle + length, Y, 35 * flatten * (1 - pull), ivory);
 }
 
-let lines;
+function search(t) {
+    fill(linear(0, 0, W, H, '#302955', '#473460', '#1e2851'));
+    const focus = ease(t, 39.33, 40.79);
+    const cx = lerp(1600, 285, focus) + 45 * cos(t * 1.9);
+    const cy = 460 + 81 * sin(t * 1.45);
+    glow(cx, cy, 892, '#b75279a6');
+    for (let i = 0; i < 19; i++) {
+        const a = t * 0.71 + i * 0.12;
+        const r = 148 + i * 32 + 50 * sin(t * 1.82 + i * 0.31);
+        ring(cx, cy, r, i % 6 === 0 ? '#f9ad7fb0' : '#f3a2a53d', 1.4, a, a + 5.7);
+        if (i % 6 === 0) spark(cx + cos(a) * r, cy + sin(a) * r, 12, gold);
+    }
+    if (t < 36) return;
+    const second = t >= 40.08;
+    const start = second ? 40.08 : 36;
+    const side = second ? 1 : -1;
+    const x = X + side * 204;
+    glow(x, Y, 804, '#3023489c');
+    const exit = second ? 0 : ease(t, 39.32, 40.08);
+    const move = (1 - arrive(phase(t, start + 0.34, start + 1.38))) * 1750;
+    type(second ? 'Düzenli yapıyla' : 'Aradığınızı', x, 433 - exit * 660, 136, ivory,
+        { weight: 585, from: -1, enter: phase(t, start, start + 0.89) });
+    type(second ? 'hızla ulaşın.' : 'saniyeler içinde bulun.', x + side * (move + 1700 * exit),
+        622, 139, '#ffbd86', { face: serif, max: 1310 });
+}
+
+const copy = [
+    ['PDF dahil', 'üç farklı', 'çıktı seçeneği.'],
+    ['Tek dokunuşla', 'düzenli', 'belgeler.'],
+    ['Paylaşmaya', 'hazır', 'çıktılar.'],
+];
+
+// Morph the perimeter of each column into a moving drop using radial interpolation.
+function outputPanels(t) {
+    const close = ease(t, 51.25, 52.61);
+    const merge = ease(t, 52.05, 53.16);
+    if (close > 0) velvet(t);
+    for (let i = 0; i < 3; i++) {
+        const home = (i - 1) * panelWidth;
+        const x = X + home * (1 - merge);
+        const y = Y + 115 * sin(merge * Math.PI) * (i === 1 ? 1 : -1);
+        ctx.save();
+        ctx.translate(x, y);
+        if (close === 0) {
+            ctx.beginPath();
+            ctx.rect(-320, -Y, 640, H);
+        } else {
+            ctx.beginPath();
+            for (let j = 0; j <= 144; j++) {
+                const a = j * tau / 144;
+                const rect = Math.min(324 / Math.abs(cos(a)), 547 / Math.abs(sin(a)));
+                const blob = 199 + 32 * cos(a * 3 + t * 4 + i) + 14 * sin(a * 4 + t * 5);
+                const r = lerp(rect, blob, close) * (1 - merge ** 2);
+                ctx.lineTo(r * cos(a), r * sin(a));
+            }
+            ctx.closePath();
+        }
+        ctx.clip();
+        ctx.translate(-X - home, -Y);
+        panel(i, t, formats);
+        const start = 45 + i * 1.37;
+        if (close > 0) {
+            const light = i === 2 ? '#44f5d6' : '#ffedad';
+            glow(X + home - 70, Y - 82, 234, light + Math.round(close * 188).toString(16).padStart(2, '0'));
+        }
+        group(X + home, Y, close * (i - 1) * 0.7, 1 - close, () => {
+            copy[i].forEach((text, line) => {
+                const cue = start + line * 0.21;
+                type(text, 0, (line - 1) * 121, line === 2 ? 100 : 80, formats[i][2],
+                    { face: line === 2 ? serif : sans, enter: phase(t, cue, cue + 0.75), max: 543 });
+            });
+        });
+        ctx.restore();
+    }
+    if (merge > 0) dive(t, 53.3, 54, 302 * merge, () => velvet(t));
+}
+
 window.prepare = async () => {
-    const sampleText = cues.map(cue => cue[2]).join(' ');
-    for (const face of [sans, display]) {
-        const loaded = await document.fonts.load(`600 100px ${face}`, sampleText);
-        if (!loaded.length) throw new Error(`Yazı tipi yüklenemedi: ${face}`);
+    for (const family of [sans, serif]) {
+        const faces = await document.fonts.load('600 100px ' + family, 'Tertap Ğğ Şş Iı İi Öö Üü Çç');
+        if (!faces.length) throw Error(family);
     }
-    for (const element of document.querySelectorAll('i')) {
-        const [animation] = element.getAnimations();
-        tracks[element.id] = { animation, style: getComputedStyle(element) };
-    }
-    lines = cues.map(layout);
+    await prepareMark();
 };
 
-window.drawFrame = time => {
-    backdrop(time);
-    for (const draw of lines) draw(time);
-    return canvas.toDataURL('image/png').split(',')[1];
+window.renderFrame = frameIndex => {
+    if (!Number.isInteger(frameIndex) || frameIndex < 0 || frameIndex >= 1800)
+        throw new RangeError('Geçersiz kare numarası');
+    ctx.reset();
+    const t = frameIndex / 30;
+    if (t < 7) mind(t);
+    else if (t < 13.63) brand(t, false);
+    else if (t < 15) split(t, 13.63, 15, shelves, () => brand(t, false));
+    else if (t < 19.15) library(t);
+    else if (t < 26) spread(t);
+    else if (t < 36) simplicity(t);
+    else if (t < 43.52) search(t);
+    else if (t < 45) split(t, 43.52, 45, formats, () => search(t));
+    else if (t < 54) outputPanels(t);
+    else brand(t, true);
 };
