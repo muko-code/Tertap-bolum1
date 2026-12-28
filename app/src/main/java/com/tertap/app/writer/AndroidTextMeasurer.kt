@@ -61,7 +61,15 @@ class AndroidTextMeasurer(
         refreshBodyPaints()
     }
 
-    /** Clears pooled `Typeface` and scratch paint state (e.g. when micro-flexibility toggles). */
+    internal var screenInk: Int? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            scratchFontState = null
+            refreshBodyPaints()
+        }
+
+    /** Clears pooled typefaces and scratch paint state. */
     fun clearCaches() {
         fontManager.clearPool()
         scratchFontState = null
@@ -160,7 +168,7 @@ class AndroidTextMeasurer(
         val logicalOpszPt = (layoutConfig.logicalFontSizePt * ratio).coerceIn(8f, 144f)
         paint.textSize = fontSizePx
         paint.letterSpacing = letterSpacingEm
-        paint.color = if (mutedPrefix) HEADING_PREFIX_COLOR else TertapTypography.textColor(effectiveState.mode, heading)
+        paint.color = screenInk ?: if (mutedPrefix) HEADING_PREFIX_COLOR else TertapTypography.textColor(effectiveState.mode, heading)
         fontManager.applyToPaint(paint, effectiveState, style, logicalOpszPt)
     }
 
