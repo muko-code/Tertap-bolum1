@@ -13,7 +13,10 @@ const output = 'tertap-tanitim.mp4';
 
 async function* frames(page) {
     for (let index = 0; index < frameCount; index++) {
-        const png = await page.evaluate(time => window.drawFrame(time), index / fps);
+        const png = await page.evaluate(frame => {
+            window.renderFrame(frame);
+            return document.querySelector('canvas').toDataURL('image/png').split(',')[1];
+        }, index);
         yield Buffer.from(png, 'base64');
         if ((index + 1) % 150 === 0) console.log(`${index + 1} / ${frameCount}`);
     }
