@@ -12,13 +12,18 @@ Arşivdeki `tertap-tanitim.mp4` sessiz, 1920 × 1080 piksel, 30 FPS hızında bi
 | --- | --- |
 | 0–209 | Sözcükler merkeze toplanır. Mat siyah daire büyüyerek ekranı kaplar. |
 | 210–449 | Beyaz logo geometrik maskelerle açılır. Dikey şeritler açılır. |
-| 450–779 | Raflar ve kitaplar iner. İki kanat ortadan açılıp sola katlanır. |
+| 450–779 | Raf ve kitap katmanları iç içe açılır. İki kanat ortadan açılıp sola katlanır. |
 | 780–1079 | Yazılar maskelerin içinden yükselip ince bir çizgiye sıkışır. |
 | 1080–1349 | Arama metni iki yönden girer ve üç panele ayrılır. |
-| 1350–1619 | Çıktı metinlerini taşıyan paneller siyah bir dairede birleşir. |
+| 1350–1619 | Üç belge yığını sırayla yükselir. Kenarlar hizalanır ve siyah bir daireye dönüşür. |
 | 1620–1799 | Son mesaj yükselir. Logo, marka adı ve mağaza metni yerleşir. |
 
-`art.js` metinleri, daireyi ve logo maskelerini çizer. `assets/tertap.png` uygulamanın şeffaf simgesidir. `stage.html` tek yazı tipi ailesi olarak Manrope’u yükler. Harf kalınlıkları ve boyutları sahneye göre değişir. Zeminler mat siyah, beyaz ve nötr gridir. Sıcak renkler yalnızca noktalarda, geçiş çizgilerinde ve dairenin kenarında kullanılır.
+## Görsel dil
+
+- `art.js` içindeki renkler uygulamanın `CommandGuideSheet`, `Library` ve `WriterBar` bileşenlerinden gelir. Siyah zemin, koyu gri katmanlar ve sıcak açık gri metin kullanılır. Pirinç rengi yalnızca noktalarda, ayırıcılarda ve dairenin kenarında görünür.
+- `scene.js` düz köşeli yüzeyleri 8 piksel temel aralıkla yerleştirir. 2 piksel çizgiler katmanları ayırır. Raflar aynı köşeden içeri doğru açılır. Belge katmanlarının köşeleri yalnızca daireye geçerken yuvarlanır.
+- Recursive yazı ailesinin aynı değişken font dosyaları iki farklı genişlik ayarıyla yüklenir. Kitap metnini çağrıştıran başlıklar orantılı, raf ve açıklama metinleri eş aralıklıdır. Türkçe için Latin ve genişletilmiş Latin kümeleri birlikte yüklenir.
+- `assets/tertap.png` uygulamanın şeffaf simgesidir. Girişte ve finalde üç geometrik maske bu simgeyi açar.
 
 ## Yerel doğrulama
 
