@@ -389,21 +389,30 @@ class A5PageRenderer(context: Context) {
         page: A5Page,
         spec: A5PrintSpec = A5PrintSpec.DEFAULT,
         outputStream: OutputStream,
-    ) {
+    ) = renderPageImage(listOf(page), spec, outputStream)
+
+    // Keep a single editor page in one image, even if the print layout wraps onto more sheets.
+    internal fun renderPageImage(sheets: List<A5Page>, spec: A5PrintSpec, outputStream: OutputStream) {
         val outW = A5PrintSpec.PNG_300DPI_WIDTH_PX
         val outH = A5PrintSpec.PNG_300DPI_HEIGHT_PX
         val bitmap = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
         try {
             val canvas = Canvas(bitmap)
             canvas.drawColor(Color.WHITE)
-            val scale = minOf(outW.toFloat() / spec.pageWidthPt, outH.toFloat() / spec.pageHeightPt)
-            val offsetX = (outW - spec.pageWidthPt * scale) * 0.5f
-            val offsetY = (outH - spec.pageHeightPt * scale) * 0.5f
-            canvas.save()
-            canvas.translate(offsetX, offsetY)
-            canvas.scale(scale, scale)
-            drawBodyPage(canvas, page, spec)
-            canvas.restore()
+            val columns = kotlin.math.ceil(kotlin.math.sqrt(sheets.size.toDouble())).toInt()
+            val rows = (sheets.size + columns - 1) / columns
+            val scale = minOf(outW / (columns * spec.pageWidthPt), outH / (rows * spec.pageHeightPt))
+            val width = spec.pageWidthPt * scale
+            val height = spec.pageHeightPt * scale
+            sheets.forEachIndexed { index, page ->
+                canvas.save()
+                canvas.translate((outW - columns * width) / 2 + index % columns * width,
+                    (outH - rows * height) / 2 + index / columns * height)
+                canvas.scale(scale, scale)
+                canvas.clipRect(0f, 0f, spec.pageWidthPt, spec.pageHeightPt)
+                drawBodyPage(canvas, page, spec)
+                canvas.restore()
+            }
             if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, outputStream)) {
                 throw IOException("PNG sıkıştırma başarısız")
             }

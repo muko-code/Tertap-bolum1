@@ -249,8 +249,12 @@ final class CommandGuideSheet extends Dialog {
                 body.addView(row, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             }
-            if (category == TertapCommandRegistry.Category.KISAYOLLAR) {
-                for (String tip : TertapCommandRegistry.tips()) {
+            boolean sharing = category == TertapCommandRegistry.Category.PAYLASIM;
+            if (sharing || category == TertapCommandRegistry.Category.KISAYOLLAR) {
+                List<String> tips = sharing ? java.util.Collections.singletonList(
+                    "Çekmecedeki raf 1 ve kitap 1 kimliklerini doğrudan komutlarda kullanabilirsin.")
+                    : TertapCommandRegistry.tips();
+                for (String tip : tips) {
                     TextView t = new TextView(context);
                     t.setTypeface(Typeface.MONOSPACE);
                     t.setTextSize(11.5f);

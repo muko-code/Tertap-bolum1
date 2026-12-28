@@ -27,6 +27,7 @@ final class TertapCommandRegistry {
         SAYFA_BOLUM("SAYFA & BÖLÜM"),
         GORUNUM("GÖRÜNÜM"),
         DOSYA_OTURUM("DOSYA & OTURUM"),
+        PAYLASIM("PAYLAŞIM"),
         KISAYOLLAR("KISAYOLLAR");
 
         final String label;
@@ -119,6 +120,7 @@ final class TertapCommandRegistry {
         "renkler", "lisans", "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "font",
         "tireleme", "esneklik", "noktalama", "ice", "disa", "kaydet", "kapat", "duraklat", "bitir", "devam", "git",
         "sayfa", "sonraki", "onceki", "bolum", "bul", "degistir", "hizala", "isim", "ad", "yazar",
+        "raf paylas", "kitap paylas", "sayfa paylas",
         "gonder", "paylas", "bilgi", "istatistik", "raflar", "raf", "kelime", "odak", "tasi"));
     private static final Map<String, String> USAGE = new HashMap<>();
 
@@ -131,6 +133,9 @@ final class TertapCommandRegistry {
         USAGE.put("kelime", "kelime <sayı>");
         USAGE.put("odak", "odak <dk>");
         USAGE.put("tasi", "taşı [kitap] > <raf> veya taşı [kaynak] <hedef>");
+        USAGE.put("raf paylas", "raf paylaş (Raf) [tertap|txt|pdf|png|metin]");
+        USAGE.put("kitap paylas", "kitap paylaş [Kitap] [tertap|txt|pdf|png]");
+        USAGE.put("sayfa paylas", "sayfa paylaş (Sayfalar) [png|pdf|txt]");
         USAGE.put("raf", "raf yeni <ad> veya raf sil <ad>");
         USAGE.put("yeni", "yeni <ad>");
         USAGE.put("ac", "aç <ad>");
@@ -178,6 +183,15 @@ final class TertapCommandRegistry {
         String alias = ALIASES.get(head);
         if (alias != null) head = alias;
         String arg = parts.length == 2 ? parts[1].trim() : "";
+        if (head.equals("tum")) {
+            String[] words = arg.split("\\s+", 3);
+            if (words.length >= 2 && fold(words[0]).equals("raf") && fold(words[1]).equals("paylas"))
+                return new Parsed(typed, "raf paylas", words.length == 3 ? words[2] : "");
+        } else if (head.equals("raf") || head.equals("kitap") || head.equals("sayfa")) {
+            String[] words = arg.split("\\s+", 2);
+            if (fold(words[0]).equals("paylas"))
+                return new Parsed(typed, head + " paylas", words.length == 2 ? words[1] : "");
+        }
         Parsed plain = new Parsed(typed, head, arg);
         if (line.indexOf('>') < 0) return plain;
 
@@ -198,6 +212,28 @@ final class TertapCommandRegistry {
         if (!explicit) head = "ac";
         if (head.equals("ac") && right.isEmpty()) head = "kitaplar";
         return new Parsed(typed, head, right, left);
+    }
+
+    static final class ShareArgs {
+        final String reference, format;
+
+        ShareArgs(String head, String arg) {
+            boolean pages = head.equals("sayfa paylas");
+            boolean shelf = head.equals("raf paylas");
+            String value = arg.trim().replaceAll("\\s+", " ");
+            int last = value.lastIndexOf(' ') + 1;
+            String suffix = fold(value.substring(last));
+            if (Arrays.asList("png", "pdf", "txt", "tertap", "metin").contains(suffix)) {
+                if ((!shelf && suffix.equals("metin")) || (pages && suffix.equals("tertap")))
+                    throw new IllegalArgumentException();
+                format = suffix;
+                reference = value.substring(0, last).trim();
+            } else {
+                format = pages ? "pdf" : "tertap";
+                reference = value;
+            }
+            if ((pages || shelf) && reference.isEmpty()) throw new IllegalArgumentException();
+        }
     }
 
     // --------------------------------------------------------------- directory
@@ -269,13 +305,20 @@ final class TertapCommandRegistry {
         list.add(new Entry(c, "dışa aktar", "Kitabı cihaza .tertap olarak kaydet", "dışa aktar", true));
         list.add(new Entry(c, "dışa aktar pdf", "Kitabı A5 PDF kaydet", "dışa aktar pdf", true));
         list.add(new Entry(c, "dışa aktar png [no]", "300 DPI A5 sayfa PNG kaydet", "dışa aktar png", true));
-        list.add(new Entry(c, "bilgi", "Kelime, sayfa ve kitap bilgisi", "bilgi", true));
         list.add(new Entry(c, "kılavuz", "Tanıtım kitabını aç", "kılavuz", true));
         list.add(new Entry(c, "duraklat", "Oturumu duraklat, masaya dön", "duraklat", true));
         list.add(new Entry(c, "bitir", "Kitabı tamamlandı işaretle", "bitir", true));
         list.add(new Entry(c, "devam", "Tamamlanan kitabı düzenlemeye aç", "devam", true));
         list.add(new Entry(c, "lisans", "Lisanslar ve kaynak kodu", "lisans", true));
         list.add(new Entry(c, "rehber", "Bu dizini aç (yardım)", "rehber", true));
+
+        c = Category.PAYLASIM;
+        list.add(new Entry(c, "raf paylaş", "Rafı ZIP olarak gönder · raf paylaş 1 pdf", "raf paylaş ", true));
+        list.add(new Entry(c, "tüm raf paylaş", "Kitap adlarını gönder · tüm raf paylaş Diğer metin", "tüm raf paylaş ", true));
+        list.add(new Entry(c, "kitap paylaş", "Kitabı gönder · kitap paylaş 2 txt", "kitap paylaş ", true));
+        list.add(new Entry(c, "sayfa paylaş", "Seçili sayfaları gönder · sayfa paylaş 1,3-5 png", "sayfa paylaş ", true));
+        list.add(new Entry(c, "bilgi", "Raf veya kitap bilgisi · bilgi kitap 1", "bilgi ", true));
+        list.add(new Entry(c, "taşı (Kitap) (Raf)", "Kitabı rafa taşı · taşı kitap 1 raf 2", "taşı ", true));
 
         c = Category.KISAYOLLAR;
         list.add(new Entry(c, "k", "kaydet", "k", false));

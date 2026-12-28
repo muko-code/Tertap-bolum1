@@ -95,6 +95,7 @@ public class WriterActivity extends AppCompatActivity {
     TertapEditorView editorView;
     SaveQueue saves;
     Library library;
+    DrawerPanel drawerPanel;
     DrawerLayout drawer;
     WriterBar bar;
     WriterColors colors;
@@ -197,10 +198,12 @@ public class WriterActivity extends AppCompatActivity {
         content.addView(library.desk, -1, -1);
         bar = new WriterBar(this);
         colors.apply(this);
+        drawerPanel = new DrawerPanel(this);
         findViewById(R.id.status_row).setOnClickListener(v -> drawer.openDrawer(GravityCompat.START));
         drawer.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
             private boolean released;
             @Override public void onDrawerSlide(View view, float offset) {
+                if (offset < 1) drawerPanel.close();
                 if (offset == 0) released = false;
                 else if (!released) {
                     released = true;
@@ -212,6 +215,7 @@ public class WriterActivity extends AppCompatActivity {
                 library.refresh();
             }
             @Override public void onDrawerClosed(View view) {
+                drawerPanel.close();
                 released = false;
                 if (bar.pager.getCurrentItem() == 0 && book != null && book.status == Status.ACTIVE && editorView != null) {
                     editorView.requestFocus();
@@ -228,6 +232,7 @@ public class WriterActivity extends AppCompatActivity {
         });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
+                if (drawerPanel.back()) return;
                 if (drawer.isDrawerVisible(GravityCompat.START)) drawer.closeDrawers();
                 else if (editorView.isSelectionActionBarShowing() || editorView.getHasSelection()) editorView.clearSelection();
                 else if (bar.pager.getCurrentItem() == 1) bar.pager.setCurrentItem(0, false);
@@ -360,6 +365,10 @@ public class WriterActivity extends AppCompatActivity {
 
     private A5BookExportSnapshot captureBookExportSnapshot(Book target, boolean hyphens, boolean letterFlex) {
         if (target == book) saves.flushNow();
+        return printSnapshot(target, hyphens, letterFlex);
+    }
+
+    static A5BookExportSnapshot printSnapshot(Book target, boolean hyphens, boolean letterFlex) {
         List<A5SourceParagraph> paragraphs = new ArrayList<>();
         int docOffset = 0;
         int cursorCharOffset = 0;
@@ -584,6 +593,7 @@ public class WriterActivity extends AppCompatActivity {
         }
         activeGuideSheet = null;
         strip.removeCallbacks(clearFeedback);
+        if (cancelCommandExport != null) cancelCommandExport.run();
         ownedExportExecutor.shutdownNow();
         if (editorView != null) editorView.getTypesetPipeline().shutdown();
         saves.shutdown();
@@ -1379,14 +1389,20 @@ public class WriterActivity extends AppCompatActivity {
                 String name = stripWrappingQuotes(parsed.shelf);
                 if (name.isEmpty()) return fail("Raf adı gerekli");
                 if (name.contains(">") || arg.contains(">")) return fail("Tek bir > kullanın");
-                shelfId = library.shelves.find(name);
+                shelfId = cmd.equals("tasi") ? shelfReference(name) : library.shelves.find(name);
                 if (shelfId == null) return missingShelf(name);
             }
             // A numeric argument without a destination is still a page move.
             if (cmd.equals("tasi") && (shelfId != null || !arg.matches("[+-]?\\d+(?:\\s+[+-]?\\d+)*"))) {
-                return moveBook(shelfId, arg);
+                return shelfId == null ? moveByReference(arg) : moveBook(shelfId, arg);
             }
             switch (cmd) {
+                case "raf paylas":
+                case "kitap paylas":
+                case "sayfa paylas":
+                    return shareSelection(cmd, arg);
+                case "bilgi":
+                    return drawerInfo(arg);
                 case "renkler":
                     if (arg.isEmpty()) new ColorsDialog(this).show();
                     else if (normalize(arg).equals("varsayilan")) {
@@ -1579,7 +1595,6 @@ public class WriterActivity extends AppCompatActivity {
                     return handleShareCommand(cmd, arg);
                 case "disa":
                     return handleExportCommand(cmd, arg);
-                case "bilgi":
                 case "istatistik":
                     info();
                     return true;
@@ -1622,9 +1637,136 @@ public class WriterActivity extends AppCompatActivity {
         return names;
     }
 
+    private static String reference(String text, String kind) {
+        String[] parts = text.trim().split("\\s+", 2);
+        return parts.length == 2 && normalize(parts[0]).equals(kind) ? parts[1] : text.trim();
+    }
+
+    private String shelfReference(String text) {
+        String name = reference(text, "raf");
+        if (!name.matches("[0-9]+")) return library.shelves.find(name);
+        List<String> ids = library.shelves.ids();
+        int n = Integer.parseInt(name);
+        return n > 0 && n <= ids.size() ? ids.get(n - 1) : null;
+    }
+
+    private Book bookReference(String text) {
+        String name = reference(text, "kitap");
+        if (name.isEmpty()) {
+            if (book == null) fail("Önce kitap açın");
+            return book;
+        }
+        if (!name.matches("[0-9]+")) return exactBook(name, null);
+        Book target = library.numbered(Integer.parseInt(name));
+        if (target == null) fail("Kitap bulunamadı: " + name);
+        return target;
+    }
+
+    private boolean drawerInfo(String arg) {
+        Book target = null;
+        String shelf = null;
+        if (normalize(arg.split("\\s+", 2)[0]).equals("raf")) {
+            shelf = shelfReference(arg);
+            if (shelf == null) return fail("Raf bulunamadı: " + arg);
+        } else {
+            target = bookReference(arg);
+            if (target == null) return false;
+        }
+        drawer.openDrawer(GravityCompat.START, false);
+        drawerPanel.show(target, shelf);
+        drawerPanel.info();
+        return true;
+    }
+
+    private Runnable cancelCommandExport;
+
+    private boolean shareSelection(String head, String arg) {
+        TertapCommandRegistry.ShareArgs request;
+        try {
+            request = new TertapCommandRegistry.ShareArgs(head, arg);
+        } catch (IllegalArgumentException invalid) {
+            return usageError(head);
+        }
+        List<Book> targets;
+        List<Integer> pages = null;
+        String shelfName = null;
+        if (head.equals("raf paylas")) {
+            String shelf = shelfReference(request.reference);
+            if (shelf == null) return fail("Raf bulunamadı: " + request.reference);
+            targets = library.booksOn(shelf);
+            if (targets.isEmpty()) return fail("Bu rafta paylaşılacak kitap yok");
+            shelfName = library.shelves.name(shelf);
+            if (request.format.equals("metin")) return sendSelection(ShelfExport.names(shelfName, targets));
+        } else if (head.equals("sayfa paylas")) {
+            if (book == null) return fail("Önce kitap açın");
+            try {
+                pages = PageSelection.parse(request.reference, book.pages.size());
+            } catch (IllegalArgumentException invalid) {
+                return fail("Geçersiz sayfa · 1–" + book.pages.size());
+            }
+            targets = Collections.singletonList(book);
+        } else {
+            Book target = bookReference(request.reference);
+            if (target == null) return false;
+            targets = Collections.singletonList(target);
+        }
+
+        if (cancelCommandExport != null) return fail("Paylaşım hazırlanıyor");
+        ShelfExport.Format format = ShelfExport.Format.valueOf(request.format.toUpperCase(Locale.ROOT));
+        ShelfExport.Listener listener = new ShelfExport.Listener() {
+            @Override public void progress(int done, int total) {
+                note("Hazırlanıyor... (" + done + "/" + total + ")");
+                strip.removeCallbacks(clearFeedback);
+                feedbackUntil = Long.MAX_VALUE;
+            }
+            @Override public void ready(Intent intent) {
+                cancelCommandExport = null;
+                note("Paylaşım hazır");
+                sendSelection(intent);
+            }
+            @Override public void failed() {
+                cancelCommandExport = null;
+                fail("Paylaşım hazırlanamadı");
+            }
+        };
+        listener.progress(0, pages == null ? targets.size() : pages.size());
+        cancelCommandExport = ShelfExport.start(this, shelfName, targets, format, pages, listener);
+        return true;
+    }
+
+    private boolean sendSelection(Intent send) {
+        try {
+            startActivity(Intent.createChooser(send, "Paylaş"));
+            return true;
+        } catch (android.content.ActivityNotFoundException | SecurityException error) {
+            return fail("Paylaşım açılamadı");
+        }
+    }
+
+    // Keep the one-book picker and require an unambiguous pair when '>' is omitted.
+    private boolean moveByReference(String raw) {
+        String arg = raw.trim().replaceAll("\\s+", " ");
+        if (arg.isEmpty() || arg.indexOf(' ') < 0) return moveBook(null, arg);
+        String whole = reference(arg, "kitap");
+        if (whole.matches("[0-9]+") || library.hasTitle(whole)) return moveBook(null, arg);
+        String title = null, destination = null;
+        for (int space = arg.indexOf(' '); space >= 0; space = arg.indexOf(' ', space + 1)) {
+            String left = arg.substring(0, space);
+            String right = arg.substring(space + 1);
+            String name = reference(left, "kitap");
+            if (!name.matches("[0-9]+") && !library.hasTitle(name)) continue;
+            String id = shelfReference(right);
+            if (id == null) continue;
+            if (destination != null) return fail("Kitap ve rafı > ile ayırın");
+            destination = id;
+            title = left;
+        }
+        return destination == null ? moveBook(null, arg) : moveBook(destination, title);
+    }
+
     private boolean moveBook(String shelfId, String title) {
-        Book target = title.isEmpty() ? book : exactBook(title, null);
-        if (target == null) return title.isEmpty() ? fail("Önce kitap açın") : false;
+        Book target = bookReference(title);
+        if (target == null) return false;
         if (shelfId != null) {
             assignShelf(target, shelfId);
         } else {

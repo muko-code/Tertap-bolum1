@@ -53,6 +53,15 @@ final class Shelves {
             .putString(ORDER, TextUtils.join(",", names.keySet())).apply();
     }
 
+    boolean rename(String id, String name) {
+        if (!names.containsKey(id) || name.isEmpty() || name.contains("/") || name.contains(">")) return false;
+        String existing = find(name);
+        if (existing != null && !existing.equals(id)) return false;
+        names.put(id, name);
+        prefs.edit().putString("shelfName:" + id, name).apply();
+        return true;
+    }
+
     void assign(Book book, String id) {
         prefs.edit().putString(MEMBER + book.id, OTHER.equals(id) ? null : id).apply();
         open = id;

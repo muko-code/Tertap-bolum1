@@ -2,6 +2,7 @@ package com.tertap.app.writer;
 
 import android.app.AlertDialog;
 import android.graphics.*;
+import androidx.core.graphics.ColorUtils;
 import android.view.*;
 import android.widget.*;
 import java.util.*;
@@ -56,6 +57,19 @@ final class Library {
     List<Book> all() {
         refresh();
         return Collections.unmodifiableList(books);
+    }
+
+    // The last rendered order is authoritative until the drawer is refreshed.
+    int numberOf(Book book) { return books.indexOf(book) + 1; }
+
+    boolean hasTitle(String title) {
+        String key = WriterActivity.normalize(title);
+        for (Book b : books) if (WriterActivity.normalize(b.title).equals(key)) return true;
+        return false;
+    }
+
+    Book numbered(int n) {
+        return n > 0 && n <= books.size() ? books.get(n - 1) : null;
     }
 
     List<Book> booksOn(String shelfId) {
@@ -161,7 +175,7 @@ final class Library {
         final String label;
         final int page, row;
         String shelfId;
-        int chapters;
+        int chapters, number;
         Entry(Book book, String label, int page, int row) {
             this.book = book;
             this.label = label;
@@ -179,6 +193,8 @@ final class Library {
                 (b.status == Status.COMPLETED ? "✓ " : "") + b.title, -1, 0);
             titles.add(title);
             if (!shelves.shelfOf(b).equals(shelves.open)) continue;
+            title = new Entry(b, (b.status == Status.COMPLETED ? "✓ " : "") + b.title, -1, 0);
+            title.number = titles.size();
             visibleBooks.add(title);
             boolean show = expanded.contains(b.id);
             for (int i = 0; i < b.pages.size(); i++) {
@@ -191,10 +207,12 @@ final class Library {
                 }
             }
         }
+        int shelfNumber = 0;
         for (String id : shelves.ids()) {
             boolean open = id.equals(shelves.open);
             Entry header = new Entry(null, (open ? "▾ " : "▸ ") + shelves.name(id), -1, 0);
             header.shelfId = id;
+            header.number = ++shelfNumber;
             tree.add(header);
             if (open) tree.addAll(visibleBooks);
         }
@@ -215,11 +233,21 @@ final class Library {
             @Override public View getView(int i, View recycled, ViewGroup parent) {
                 Entry entry = data.get(i);
                 boolean chapter = entry.page >= 0;
-                LinearLayout row = recycled instanceof LinearLayout ? (LinearLayout) recycled : newRow(entry.shelfId != null);
-                TextView text = (TextView) row.getChildAt(0);
+                LinearLayout row = recycled instanceof LinearLayout ? (LinearLayout) recycled : newRow(entry.shelfId != null, list == drawer);
+                TextView text = row.findViewById(R.id.session_title);
                 int ink = list == drawer ? owner.colors.label(Color.WHITE) : owner.colors.deskInk();
                 text.setTextColor(ink);
                 text.setText(entry.label);
+                if (list == drawer) {
+                    LinearLayout column = (LinearLayout) row.getChildAt(0);
+                    TextView tag = (TextView) column.getChildAt(1);
+                    tag.setVisibility(chapter ? View.GONE : View.VISIBLE);
+                    if (!chapter) {
+                        tag.setTextColor(ColorUtils.setAlphaComponent(ink, 155));
+                        tag.setText(entry.shelfId != null ? "raf " + entry.number :
+                            "kitap " + entry.number + " · " + entry.book.pages.size() + " sayfa");
+                    }
+                }
                 text.setTypeface(Typeface.MONOSPACE, chapter ? Typeface.NORMAL : Typeface.BOLD);
                 text.setTextSize(chapter ? 12 : 14);
                 text.setEllipsize(chapter ? android.text.TextUtils.TruncateAt.MIDDLE : android.text.TextUtils.TruncateAt.END);
@@ -253,6 +281,7 @@ final class Library {
         });
         list.setSelectionFromTop(Math.min(first, data.size() - 1), top);
         list.setOnItemClickListener((parent, view, i, id) -> {
+            if (list == drawer) owner.drawerPanel.close();
             Entry e = data.get(i);
             if (e.shelfId != null) {
                 shelves.open = e.shelfId.equals(shelves.open) ? null : e.shelfId;
@@ -262,7 +291,14 @@ final class Library {
             } else if (e.book != null) owner.open(e.book, e.page, e.row, false);
         });
         list.setOnItemLongClickListener((parent, view, i, id) -> {
-            Book book = data.get(i).book;
+            Entry entry = data.get(i);
+            if (list == drawer) {
+                // ListView supplies the platform long-press haptic on a handled event.
+                if (entry.page >= 0) return true;
+                owner.drawerPanel.show(entry.book, entry.shelfId);
+                return true;
+            }
+            Book book = entry.book;
             if (book == null) return false;
             boolean done = book.status == Status.COMPLETED;
             String[] options = {"Künye düzenle (Ad/Yazar)", done ? "Devam et" : "Bitir",
@@ -290,14 +326,26 @@ final class Library {
         });
     }
 
-    private LinearLayout newRow(boolean shelf) {
+    private LinearLayout newRow(boolean shelf, boolean inDrawer) {
         LinearLayout row = new LinearLayout(owner);
         row.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         TextView title = (TextView) owner.getLayoutInflater().inflate(R.layout.item_terminal_sessions_list, row, false);
         title.setTag(title.getLayoutParams().height);
         title.setBackground(null);
         title.setTextColor(Color.WHITE);
-        row.addView(title, new LinearLayout.LayoutParams(0, title.getLayoutParams().height, 1f));
+        if (inDrawer) {
+            LinearLayout column = new LinearLayout(owner);
+            column.setOrientation(LinearLayout.VERTICAL);
+            column.addView(title);
+            TextView tag = new TextView(owner);
+            tag.setTypeface(Typeface.MONOSPACE);
+            tag.setTextSize(10);
+            tag.setPadding(owner.dp(6), 0, 0, owner.dp(4));
+            column.addView(tag, -1, -2);
+            row.addView(column, new LinearLayout.LayoutParams(0, -2, 1f));
+        } else {
+            row.addView(title, new LinearLayout.LayoutParams(0, title.getLayoutParams().height, 1f));
+        }
         if (shelf) {
             ImageButton add = new ImageButton(owner);
             add.setBackground(null);
@@ -319,6 +367,7 @@ final class Library {
     }
 
     private void newShelf() {
+        owner.drawerPanel.close();
         LinearLayout form = owner.form();
         EditText name = owner.field(form, "Raf adı", "");
         AlertDialog dialog = owner.dialog(owner.getString(R.string.action_new_shelf))
@@ -382,6 +431,15 @@ final class Library {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
             return true;
         });
+    }
+
+    boolean renameBook(Book book, String title) {
+        String previous = book.title;
+        book.title = title;
+        if (owner.saves.save(book)) return true;
+        book.title = previous;
+        owner.status();
+        return false;
     }
 
     boolean update(Book book, String title, String author, boolean finish) {

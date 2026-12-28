@@ -66,13 +66,13 @@ public class CommandGuideSheetTest {
         activity.command("rehber");
         CommandGuideSheet sheet = activity.activeGuideSheet;
         assertNotNull(sheet);
-        assertEquals(5, sheet.sectionCount());
+        assertEquals(6, sheet.sectionCount());
 
-        // Initially: Kitaplar (0) is open, sections 1..4 are closed.
+        // Initially: Kitaplar (0) is open, sections 1..5 are closed.
         assertTrue(sheet.isSectionExpanded(0));
         assertEquals(View.VISIBLE, sheet.sectionBodyView(0).getVisibility());
         assertEquals("▾ ", sheet.sectionChevronView(0).getText().toString());
-        for (int i = 1; i < 5; i++) {
+        for (int i = 1; i < sheet.sectionCount(); i++) {
             assertFalse("Section " + i + " should start collapsed", sheet.isSectionExpanded(i));
             assertEquals(View.GONE, sheet.sectionBodyView(i).getVisibility());
             assertEquals("▸ ", sheet.sectionChevronView(i).getText().toString());
@@ -91,10 +91,10 @@ public class CommandGuideSheetTest {
         assertEquals(View.GONE, sheet.sectionBodyView(0).getVisibility());
         assertEquals("▸ ", sheet.sectionChevronView(0).getText().toString());
 
-        // Open section 4 (Kısayollar) and verify tips are non-clickable info rows.
-        sheet.sectionHeaderView(4).performClick();
-        assertTrue(sheet.isSectionExpanded(4));
-        assertEquals(3, sheet.tipRowViews().size());
+        // Open section 5 (Kısayollar) and verify tips are non-clickable info rows.
+        sheet.sectionHeaderView(5).performClick();
+        assertTrue(sheet.isSectionExpanded(5));
+        assertEquals(4, sheet.tipRowViews().size());
         for (View tip : sheet.tipRowViews()) {
             assertFalse("Tip row must be non-clickable", tip.isClickable());
         }
@@ -237,5 +237,23 @@ public class CommandGuideSheetTest {
         sheet.commandRowView("bitir").performClick();
         assertEquals("bitir", activity.bar.input.getText().toString());
         assertEquals(Status.ACTIVE, openBook.status);
+    }
+
+    @Test public void shareSectionIncludesExamplesTipAndFilterableRows() {
+        activity.command("rehber");
+        CommandGuideSheet sheet = activity.activeGuideSheet;
+        assertEquals("PAYLAŞIM", sheet.section(4).category.label);
+        assertEquals(6, sheet.section(4).entries.size());
+        for (TertapCommandRegistry.Entry entry : sheet.section(4).entries) {
+            assertTrue(entry.description.contains(" · "));
+            assertNotNull(sheet.commandRowView(entry.display));
+        }
+        String tip = ((android.widget.TextView)sheet.tipRowViews().get(0)).getText().toString();
+        assertTrue(tip.contains("raf 1") && tip.contains("kitap 1"));
+        sheet.filterInput().setText("tum raf paylas");
+        assertEquals(View.VISIBLE, sheet.commandRowView("tüm raf paylaş").getVisibility());
+        assertEquals(View.GONE, sheet.commandRowView("kitap paylaş").getVisibility());
+        sheet.commandRowView("tüm raf paylaş").performClick();
+        assertEquals("tüm raf paylaş ", activity.bar.input.getText().toString());
     }
 }
