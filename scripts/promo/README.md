@@ -10,15 +10,15 @@ Arşivdeki `tertap-tanitim.mp4` sessiz, 1920 × 1080 piksel, 30 FPS hızında bi
 
 | Kareler | Hareket |
 | --- | --- |
-| 0–209 | Sözcükler girdaba kapılır. Küre büyüyerek ekranı kaplar. |
-| 210–449 | Logo parçaları birleşir. Dikey şeritler açılır. |
+| 0–209 | Sözcükler merkeze toplanır. Mat siyah daire büyüyerek ekranı kaplar. |
+| 210–449 | Beyaz logo geometrik maskelerle açılır. Dikey şeritler açılır. |
 | 450–779 | Raflar ve kitaplar iner. İki kanat ortadan açılıp sola katlanır. |
-| 780–1079 | Yazılar maskelerin içinden yükselip bir ışık çizgisine sıkışır. |
+| 780–1079 | Yazılar maskelerin içinden yükselip ince bir çizgiye sıkışır. |
 | 1080–1349 | Arama metni iki yönden girer ve üç panele ayrılır. |
-| 1350–1619 | Çıktı metinlerini taşıyan paneller kürede birleşir. |
+| 1350–1619 | Çıktı metinlerini taşıyan paneller siyah bir dairede birleşir. |
 | 1620–1799 | Son mesaj yükselir. Logo, marka adı ve mağaza metni yerleşir. |
 
-`art.js` tipografiyi, damlaları ve logo katmanlarını çizer. `assets/tertap.png` uygulamadaki şeffaf `mipmap-xxxhdpi/ic_launcher_foreground.png` dosyasının kopyasıdır. `stage.html` depodaki Roboto Serif ve npm ile gelen Manrope yazı tiplerini yükler.
+`art.js` metinleri, daireyi ve logo maskelerini çizer. `assets/tertap.png` uygulamanın şeffaf simgesidir. `stage.html` tek yazı tipi ailesi olarak Manrope’u yükler. Harf kalınlıkları ve boyutları sahneye göre değişir. Zeminler mat siyah, beyaz ve nötr gridir. Sıcak renkler yalnızca noktalarda, geçiş çizgilerinde ve dairenin kenarında kullanılır.
 
 ## Yerel doğrulama
 
