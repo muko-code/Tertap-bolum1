@@ -1182,7 +1182,7 @@ public class WriterActivity extends AppCompatActivity {
         android.text.util.Linkify.addLinks(source, android.text.util.Linkify.WEB_URLS);
         source.setLinkTextColor(Color.WHITE);
         box.addView(source);
-        for (String asset : new String[]{"NOTICE", "LICENSE.md", "fonts/OFL.txt", "hyph-tr.NOTICE"}) {
+        for (String asset : new String[]{"NOTICE", "LICENSE.md", "fonts/OFL.txt", "hyph-tr.NOTICE", "hyph-en-us.NOTICE"}) {
             try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(
                     getAssets().open(asset), java.nio.charset.StandardCharsets.UTF_8))) {
                 StringBuilder text = new StringBuilder(asset).append("\n\n");

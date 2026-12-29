@@ -145,7 +145,7 @@ internal class A5PrintTextMeasurer(
  */
 class A5PageRenderer @JvmOverloads constructor(context: Context, face: WritingFace = WritingFace.load(context)) {
     private val fontManager: TertapFontManager = TertapFontManager(context.applicationContext, face)
-    private val hyphenator = if (AppLanguage.isTurkish(context)) TertapEditorView.loadTurkishHyphenator(context) else null
+    private val hyphenator = AppHyphenation.forContext(context)
     internal val measurer: A5PrintTextMeasurer = A5PrintTextMeasurer(fontManager)
 
     internal val pdfMeasurer = A5PrintTextMeasurer(fontManager, pdf = true)

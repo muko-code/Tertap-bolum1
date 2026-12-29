@@ -44,3 +44,4 @@ The terminal emulator, shell, termux-shared library and native bootstrap are
 not included. See LICENSE.md for the GNU GPLv3 and Tertap change notice.
 The Roboto Serif font license and Turkish hyphenation notice are packaged
 as assets/fonts/OFL.txt and assets/hyph-tr.NOTICE respectively.
+The US English patterns and exceptions are credited in assets/hyph-en-us.NOTICE.

@@ -1,5 +1,6 @@
 package com.tertap.app.writer.text;
 
+import com.tertap.core.editor.WordHyphenator;
 import java.util.*;
 
 /** Width is supplied by TextPaint in the app and a deterministic ruler in JVM tests. */
@@ -42,10 +43,14 @@ public final class TurkishLineBreaker {
         }
     }
 
-    private final TurkishHyphenator patterns;
+    private final WordHyphenator patterns;
     private final Measure measure;
 
     public TurkishLineBreaker(TurkishHyphenator patterns, Measure measure) {
+        this(patterns.core(), measure);
+    }
+
+    public TurkishLineBreaker(WordHyphenator patterns, Measure measure) {
         this.patterns = patterns;
         this.measure = measure;
     }
@@ -75,13 +80,13 @@ public final class TurkishLineBreaker {
                 }
                 int best = from;
                 boolean dash = false;
-                if (enabled) {
+                if (enabled && patterns != null) {
                     if (cuts == null) cuts = patterns.breaks(text.substring(start, end));
                     while (cutIndex < cuts.size() && start + cuts.get(cutIndex) < from + 2) cutIndex++;
                     for (int i = cutIndex; i < cuts.size(); i++) {
                         int cut = start + cuts.get(i);
                         if (cut > fit) break;
-                        boolean needs = TurkishHyphenator.needsHyphen(text, cut);
+                        boolean needs = patterns.needsHyphen(text, cut);
                         if (x + measure.width(text, from, cut) + (needs ? dashWidth : 0) <= width) {
                             best = cut;
                             dash = needs;

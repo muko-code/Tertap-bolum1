@@ -34,6 +34,11 @@ interface WordHyphenator {
     fun needsHyphen(text: CharSequence, cutIndex: Int): Boolean
 }
 
+/** Preserves priority for explicit soft hyphens and avoids doubling existing dashes. */
+interface DetailedWordHyphenator : WordHyphenator {
+    fun detailedBreaks(token: String): List<HyphenBreak>
+}
+
 /**
  * Unified single-unit layout metrics for [TertapDocumentLayout].
  *

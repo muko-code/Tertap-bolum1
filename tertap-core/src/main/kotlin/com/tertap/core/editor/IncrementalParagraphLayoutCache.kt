@@ -13,6 +13,7 @@ data class LayoutConfigSignature(
     val hasHyphenator: Boolean,
     val fontSignature: String = "",
     val providerKey: String = "",
+    val hyphenatorKey: String = "",
 )
 
 /**
@@ -146,6 +147,7 @@ class IncrementalParagraphLayoutCache(
             hasHyphenator = hyphenator != null,
             fontSignature = fontSignature,
             providerKey = layoutProvider::class.java.name,
+            hyphenatorKey = hyphenator?.javaClass?.name.orEmpty(),
         )
         val out = ArrayList<ParagraphLayout>(paragraphs.size)
         var y = config.paddingTop

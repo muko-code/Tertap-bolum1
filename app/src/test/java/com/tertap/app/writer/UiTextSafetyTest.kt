@@ -51,6 +51,11 @@ class UiTextSafetyTest {
             safe("guide", WriterActivity.buildPlainText(Guide.create(context)))
             val file = if (language == "en") "privacy_policy_en.txt" else "gizlilik_politikasi.txt"
             safe(file, context.assets.open(file).bufferedReader().use { it.readText() })
+            if (language == "en") {
+                val notice = context.assets.open("hyph-en-us.NOTICE").bufferedReader().use { it.readText() }
+                safe("hyph-en-us.NOTICE", notice)
+                assertTrue(notice.contains("Gerard D.C. Kuiken"))
+            }
         }
     }
 

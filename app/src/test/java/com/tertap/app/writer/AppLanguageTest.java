@@ -7,6 +7,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import com.tertap.app.R;
 import com.tertap.app.TertapActivity;
+import com.tertap.core.editor.EnglishHyphenationEngine;
+import com.tertap.core.editor.TurkishHyphenationEngine;
 import java.util.Locale;
 import org.junit.After;
 import org.junit.Before;
@@ -61,24 +63,32 @@ public class AppLanguageTest {
         assertTrue(owner.command("yeni İzmir"));
         String id = owner.book.id;
         assertTrue(owner.command("hyphen on"));
-        assertFalse(owner.editorView.getHyphenationEnabled());
+        assertTrue(owner.editorView.getHyphenationEnabled());
+        assertSame(EnglishHyphenationEngine.defaultEngine(), owner.editorView.getDocumentLayout().getHyphenator());
         WriterActivity tr = choose("dil", 1, "[ACTIVE] System", "Türkçe", "English");
         assertEquals("tr", tr.prefs.getString(AppLanguage.KEY, ""));
         assertEquals("Dil", tr.getString(R.string.language));
         assertEquals(id, tr.book.id);
         assertTrue(tr.editorView.getHyphenationEnabled());
+        assertSame(TurkishHyphenationEngine.defaultEngine(), tr.editorView.getDocumentLayout().getHyphenator());
         assertTrue(tr.command("page new"));
         assertEquals(2, tr.book.pages.size());
         assertEquals("dil", tr.commands.entries().get(42).fill);
         WriterActivity en = choose("lang", 2, "Sistem", "[SECILI] Türkçe", "English");
         assertEquals("en", en.prefs.getString(AppLanguage.KEY, ""));
         assertEquals("Language", en.getString(R.string.language));
+        assertTrue(en.editorView.getHyphenationEnabled());
+        assertSame(EnglishHyphenationEngine.defaultEngine(), en.editorView.getDocumentLayout().getHyphenator());
+        assertTrue(en.command("hyphen off"));
         assertFalse(en.editorView.getHyphenationEnabled());
         assertEquals(id, en.book.id);
         assertEquals(2, en.book.pages.size());
         WriterActivity system = choose("language", 0, "System", "Türkçe", "[ACTIVE] English");
         assertEquals("system", system.prefs.getString(AppLanguage.KEY, ""));
         assertEquals(Locale.US, AppLanguage.locale(system));
+        assertFalse(system.editorView.getHyphenationEnabled());
+        assertTrue(system.command("tireleme aç"));
+        assertTrue(system.editorView.getHyphenationEnabled());
     }
 
     @Test public void englishArgumentsAndConfirmationWorkWithTurkishAliases() {

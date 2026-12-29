@@ -6,6 +6,9 @@ import com.tertap.core.document.RunStyle
 import com.tertap.core.document.StyledParagraph
 import com.tertap.core.editor.A5PrintSpec
 import com.tertap.core.editor.A5SourceParagraph
+import com.tertap.core.editor.EnglishHyphenationEngine
+import com.tertap.core.editor.ParagraphAlign
+import com.tertap.core.editor.ParagraphFormat
 import com.tertap.core.editor.PositionedRun
 import com.tertap.core.typography.FontMode
 import com.tertap.core.typography.FontState
@@ -83,15 +86,22 @@ class PdfTypographyTest {
     }
 
     @Test @Config(qualifiers = "en-rUS")
-    fun englishPrintAndImageIgnoreTurkishHyphenationPreference() {
+    fun englishPdfAndPngUseOnlyUsPatternsWhenEnabled() {
         val renderer = A5PageRenderer(RuntimeEnvironment.getApplication())
-        val text = "yapıyorsun veremiyorum açılırken yapay sekmeler ".repeat(8).trim()
-        val snapshot = A5BookExportSnapshot("", "",
-            listOf(A5SourceParagraph(StyledParagraph.plain(text))), 0, true, true)
-        for (result in listOf(renderer.paginatePdf(snapshot), renderer.paginate(snapshot))) {
-            val lines = result.pages.flatMap { it.lines }
-            assertTrue(lines.size > 1)
-            assertFalse(lines.any { it.visualLine.endsWithHyphen })
+        val word = "internationalization"
+        val text = "$word ".repeat(16).trim()
+        val cuts = EnglishHyphenationEngine.defaultEngine().breaks(word)
+        val paragraph = A5SourceParagraph(StyledParagraph.plain(text), ParagraphFormat(ParagraphAlign.LEFT))
+        for (enabled in listOf(true, false)) {
+            val snapshot = A5BookExportSnapshot("", "", listOf(paragraph), 0, enabled, true)
+            for (result in listOf(renderer.paginatePdf(snapshot), renderer.paginate(snapshot))) {
+                val lines = result.pages.flatMap { it.lines }
+                assertTrue(lines.size > 1)
+                assertTrue(lines.all { it.paragraphText == text })
+                val broken = lines.map { it.visualLine }.filter { it.endsWithHyphen }
+                assertEquals(enabled, broken.isNotEmpty())
+                for (line in broken) assertTrue(line.endInParagraph % (word.length + 1) in cuts)
+            }
         }
     }
 

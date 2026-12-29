@@ -32,7 +32,6 @@ import com.tertap.core.editor.TertapDocumentLayout
 import com.tertap.core.editor.TertapImeController
 import com.tertap.core.editor.TertapLayoutProvider
 import com.tertap.core.editor.TextMeasurer
-import com.tertap.core.editor.TurkishHyphenationEngine
 import com.tertap.core.editor.ViewportLayoutConfig
 import com.tertap.core.editor.ViewportVisibilityMath
 import com.tertap.core.editor.WordHyphenator
@@ -46,7 +45,7 @@ import com.tertap.core.typography.TertapTypography
  * - Termux-spacious live writing layout operating in a single consistent coordinate unit (`px`),
  *   completely independent of Android's system `fontScale` / `sp` setting.
  *   (`A5PageMetrics` stays preserved in `:tertap-core` for future Layer 7 print/PDF export.)
- * - Layer 4 [KnuthPlassLayoutProvider] + [TurkishHyphenationEngine] (`hyph-tr` + TDK) for
+ * - Layer 4 [KnuthPlassLayoutProvider] + [AppHyphenation] for
  *   optimal 3-pass Knuth–Plass word spacing (`0.78x–1.20x` in `font kitap`, `1.0x` in `font terminal`)
  *   with virtual-only trailing hyphens (never mutating [TertapDocument]).
  * - Termux-style two-finger pinch-to-zoom (`ScaleGestureDetector` + hysteresis accumulator)
@@ -275,7 +274,8 @@ class TertapEditorView @JvmOverloads constructor(
         isClickable = true
         isLongClickable = true
         setBackgroundColor(TertapTypography.AMOLED_BACKGROUND_ARGB)
-        setInitialHyphenation()
+        documentLayout.hyphenator = AppHyphenation.forContext(context)
+        documentLayout.hyphenationEnabled = documentLayout.hyphenator != null
         documentLayout.rebuildAll(imeController.document, activeMeasurer)
     }
 
@@ -348,18 +348,11 @@ class TertapEditorView @JvmOverloads constructor(
         rebuildLayoutForCurrentDocument(preserveScroll = true)
     }
 
-    private fun setInitialHyphenation() {
-        documentLayout.hyphenationEnabled = AppLanguage.isTurkish(context)
-        if (documentLayout.hyphenationEnabled) {
-            documentLayout.hyphenator = loadTurkishHyphenator(context)
-        }
-    }
-
     fun setHyphenationEnabled(requested: Boolean) {
-        val enabled = requested && AppLanguage.isTurkish(context)
-        if (enabled && documentLayout.hyphenator == null) {
-            documentLayout.hyphenator = loadTurkishHyphenator(context)
+        if (requested && documentLayout.hyphenator == null) {
+            documentLayout.hyphenator = AppHyphenation.forContext(context)
         }
+        val enabled = requested && documentLayout.hyphenator != null
         val changed = documentLayout.hyphenationEnabled != enabled
         documentLayout.hyphenationEnabled = enabled
         if (changed) {
@@ -1452,18 +1445,5 @@ class TertapEditorView @JvmOverloads constructor(
         private const val SELECTION_HANDLE_COLOR: Int = 0xFFC49A6C.toInt()
         private const val VIRTUAL_HYPHEN = "-"
         private const val DIVIDER_DISPLAY = "* * *"
-
-        internal fun loadTurkishHyphenator(context: Context): WordHyphenator? =
-            try {
-                TurkishHyphenationEngine.defaultEngine()
-            } catch (_: Exception) {
-                try {
-                    context.applicationContext.assets.open("hyph-tr.pat.txt").use { stream ->
-                        TurkishHyphenationEngine(stream)
-                    }
-                } catch (_: Exception) {
-                    null
-                }
-            }
     }
 }

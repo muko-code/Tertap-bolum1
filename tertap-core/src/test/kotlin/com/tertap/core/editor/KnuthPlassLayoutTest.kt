@@ -7,6 +7,7 @@ import com.tertap.core.document.TertapDocument
 import com.tertap.core.typography.TertapTypography
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -389,5 +390,29 @@ class KnuthPlassLayoutTest {
                 a5Para.lines.dropLast(1).count { it.actualSpaceScale in 0.779f..1.201f } >= (a5Para.lines.size - 1) / 2,
         )
         assertEquals(1.0f, a5Para.lines.last().actualSpaceScale, 0.001f)
+    }
+
+    @Test fun englishVirtualHyphensFollowTheSelectedEngineAcrossReflow() {
+        val config = ViewportLayoutConfig.forScreen(viewWidthPx = 120, density = 1f, fontSizePt = 16f)
+        val layout = TertapDocumentLayout(config, KnuthPlassLayoutProvider())
+        val word = "internationalization"
+        val doc = TertapDocument.fromText(word)
+        layout.setParagraphFormats(listOf(ParagraphFormat(ParagraphAlign.LEFT)))
+        layout.hyphenationEnabled = true
+        layout.hyphenator = trHyphen
+        layout.rebuildAll(doc, measurer)
+        val trSignature = layout.currentConfigSignature()
+        val english = Hyphenation.forLocale(java.util.Locale.US)
+        layout.hyphenator = english
+        assertNotEquals(trSignature, layout.currentConfigSignature())
+        layout.rebuildAll(doc, measurer)
+        val cuts = layout.paragraphLayout(0).lines.filter { it.endsWithHyphen }.map { it.endInParagraph }
+        assertTrue(cuts.isNotEmpty())
+        assertTrue(cuts.all { it in english.breaks(word) })
+        assertEquals(word, doc.text())
+        layout.hyphenationEnabled = false
+        layout.rebuildAll(doc, measurer)
+        assertFalse(layout.paragraphLayout(0).lines.any { it.endsWithHyphen })
+        assertEquals(word, doc.text())
     }
 }

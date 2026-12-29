@@ -745,6 +745,7 @@ class TertapDocumentLayout {
         hasHyphenator = hyphenator != null,
         fontSignature = fontSignature,
         providerKey = layoutProvider::class.java.name,
+        hyphenatorKey = hyphenator?.javaClass?.name.orEmpty(),
     )
 
     private fun formatAt(index: Int): ParagraphFormat =

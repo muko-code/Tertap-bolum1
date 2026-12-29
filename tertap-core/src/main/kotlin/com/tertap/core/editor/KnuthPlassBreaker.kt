@@ -238,7 +238,7 @@ object KnuthPlassBreaker {
             }
         }
 
-        // Pass 2: Full hyph-tr hyphenated optimal pass within strict 0.78x–1.20x (r in [-1.0, +1.0]).
+        // Pass 2: Full language-specific hyphenated optimal pass within strict 0.78x–1.20x (r in [-1.0, +1.0]).
         val pass2Items = if (canAutoHyphen) {
             buildItems(
                 ctx = ctx,
@@ -446,7 +446,6 @@ object KnuthPlassBreaker {
         }
 
         val items = ArrayList<Item>(tokens.size * 2 + 2)
-        val trEngine = hyphenator as? TurkishHyphenationEngine
 
         for (tIdx in tokens.indices) {
             val tok = tokens[tIdx]
@@ -481,7 +480,6 @@ object KnuthPlassBreaker {
             val wordStr = text.substring(tok.start, tok.end)
             val breaks: List<HyphenBreak> = collectWordBreaks(
                 wordStr = wordStr,
-                trEngine = trEngine,
                 hyphenator = hyphenator,
                 allowAutoHyphen = allowAutoHyphen,
             )
@@ -537,7 +535,6 @@ object KnuthPlassBreaker {
 
     private fun collectWordBreaks(
         wordStr: String,
-        trEngine: TurkishHyphenationEngine?,
         hyphenator: WordHyphenator?,
         allowAutoHyphen: Boolean,
     ): List<HyphenBreak> {
@@ -545,8 +542,8 @@ object KnuthPlassBreaker {
         val hasSoftHyphen = wordStr.indexOf(TurkishHyphenationEngine.SOFT_HYPHEN) >= 0
         if (!allowAutoHyphen && !hasSoftHyphen) return emptyList()
 
-        if (trEngine != null) {
-            val all = trEngine.detailedBreaks(wordStr)
+        if (hyphenator is DetailedWordHyphenator) {
+            val all = hyphenator.detailedBreaks(wordStr)
             return if (allowAutoHyphen) all else all.filter { it.isSoftHyphen }
         }
         if (allowAutoHyphen && hyphenator != null) {
@@ -1114,7 +1111,7 @@ object KnuthPlassBreaker {
     /**
      * Deterministic, zero-crash, zero-overflow line breaker that operates on the Box–Glue–Penalty
      * stream (preserving UAX #14 punctuation glueing, `\u00A0`, `\u2011`, `\u00AD`, `TAB` indent,
-     * and `hyph-tr` hyphenation) and falls back to `BreakIterator` grapheme splitting if an
+     * and language-specific hyphenation) and falls back to `BreakIterator` grapheme splitting if an
      * indivisible Box exceeds the full line width.
      */
     private fun breakEmergency(

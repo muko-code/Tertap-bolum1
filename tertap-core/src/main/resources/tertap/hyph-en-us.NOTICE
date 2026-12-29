@@ -1,0 +1,18 @@
+Hyphenation patterns for American English (en-US), version 2005-05-30
+Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken
+
+This file is part of the hyph-utf8 package.
+See http://www.hyphenation.org/tex for more information.
+
+Copying and distribution of this file, with or without modification,
+are permitted in any medium without royalty provided the copyright
+notice and this notice are preserved.
+
+Tertap includes the unmodified hyph-utf8 pattern table and the accompanying
+TeX exception list. The source includes the original patterns and exceptions
+from Donald E. Knuth's hyphen.tex and the additions by Gerard D.C. Kuiken.
+Typesetting minima: 2 letters before and 3 after the break.
+
+Patterns: https://raw.githubusercontent.com/hyphenation/tex-hyphen/5684c0f51c0b81133db2efbe60a408b4155a3ff5/hyph-utf8/tex/generic/hyph-utf8/patterns/txt/hyph-en-us.pat.txt
+Exceptions: https://raw.githubusercontent.com/hyphenation/tex-hyphen/5684c0f51c0b81133db2efbe60a408b4155a3ff5/hyph-utf8/tex/generic/hyph-utf8/patterns/txt/hyph-en-us.hyp.txt
+License and credits: https://raw.githubusercontent.com/hyphenation/tex-hyphen/5684c0f51c0b81133db2efbe60a408b4155a3ff5/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-en-us.tex

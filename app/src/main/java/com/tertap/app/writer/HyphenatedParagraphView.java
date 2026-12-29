@@ -7,32 +7,17 @@ import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
 import com.tertap.core.document.RunStyle;
-import com.tertap.core.text.TurkishTextRules;
 import com.tertap.core.typography.FontState;
 import com.tertap.core.typography.TertapTypography;
-import com.tertap.app.writer.text.TurkishHyphenator;
 import com.tertap.app.writer.text.TurkishLineBreaker;
 import com.tertap.app.writer.text.TurkishLineBreaker.Line;
 import com.tertap.app.writer.text.TurkishLineBreaker.Run;
-import java.io.*;
 import java.util.*;
 import static com.tertap.app.writer.Book.*;
 
 /** A passive paragraph owns only display metrics and ranges, never an Editable. */
 final class HyphenatedParagraphView extends View {
     interface Tap { void edit(HyphenatedParagraphView view, int offset); }
-
-    private static TurkishHyphenator patterns;
-    private static synchronized TurkishHyphenator patterns(Context context) {
-        if (patterns == null) {
-            try (InputStream in = context.getAssets().open("hyph-tr.pat.txt")) {
-                patterns = new TurkishHyphenator(in);
-            } catch (IOException error) {
-                throw new IllegalStateException("Missing Turkish patterns", error);
-            }
-        }
-        return patterns;
-    }
 
     private final TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TurkishLineBreaker breaker;
@@ -51,8 +36,8 @@ final class HyphenatedParagraphView extends View {
         margin = margin(context);
         setPadding(0, margin / 8, 0, margin / 8);
         paint.density = getResources().getDisplayMetrics().density;
-        paint.setTextLocale(TurkishTextRules.TR_LOCALE);
-        breaker = new TurkishLineBreaker(patterns(context), paint::measureText);
+        paint.setTextLocale(AppLanguage.locale(context));
+        breaker = new TurkishLineBreaker(AppHyphenation.forContext(context), paint::measureText);
         style(p, size, enabled, fontState, fonts);
         if (tap != null) setOnClickListener(v -> tap.edit(this, hit(tapX, tapY)));
     }

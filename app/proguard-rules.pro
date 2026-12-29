@@ -10,8 +10,9 @@
 -renamesourcefileattribute SourceFile
 -keepattributes SourceFile,LineNumberTable
 
-# Preserve the class-relative lookup of /tertap/hyph-tr.pat.txt.
+# Preserve class-relative lookups of the bundled /tertap/ pattern tables.
 -keep class com.tertap.core.editor.TurkishHyphenationEngine { *; }
+-keep class com.tertap.core.editor.EnglishHyphenationEngine { *; }
 
 # BookStore, TertapAndroidBridge and TertapSerializer persist enum names.
 # WriterBar also stores the chosen extra key by name in SharedPreferences.

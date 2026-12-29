@@ -1,8 +1,6 @@
 package com.tertap.core.editor
 
 import com.tertap.core.text.TurkishTextRules
-import java.io.BufferedReader
-import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.Reader
@@ -41,7 +39,7 @@ class TurkishHyphenationEngine @JvmOverloads constructor(
     val leftHyphenMin: Int = DEFAULT_LEFT_HYPHEN_MIN,
     val rightHyphenMin: Int = DEFAULT_RIGHT_HYPHEN_MIN,
     private val maxCacheEntries: Int = DEFAULT_CACHE_CAPACITY,
-) : WordHyphenator {
+) : DetailedWordHyphenator {
 
     @JvmOverloads
     constructor(
@@ -56,12 +54,7 @@ class TurkishHyphenationEngine @JvmOverloads constructor(
         maxCacheEntries,
     )
 
-    private class TrieNode {
-        val children = HashMap<Char, TrieNode>()
-        var weights: ByteArray? = null
-    }
-
-    private val root = TrieNode()
+    private val patterns: LiangPatterns
 
     private val cacheLock = Any()
     private val cache = object : LinkedHashMap<String, List<HyphenBreak>>(64, 0.75f, true) {
@@ -73,26 +66,7 @@ class TurkishHyphenationEngine @JvmOverloads constructor(
         require(leftHyphenMin >= 1 && rightHyphenMin >= 1) {
             "leftHyphenMin and rightHyphenMin must be >= 1"
         }
-        val buffered = BufferedReader(reader)
-        while (true) {
-            val rawLine = buffered.readLine() ?: break
-            val commentIdx = rawLine.indexOf('%')
-            val clean = if (commentIdx >= 0) rawLine.substring(0, commentIdx) else rawLine
-            val trimmed = clean.trim()
-            if (trimmed.isEmpty()) continue
-            var start = 0
-            while (start < trimmed.length) {
-                while (start < trimmed.length && trimmed[start].isWhitespace()) start++
-                if (start >= trimmed.length) break
-                var end = start
-                while (end < trimmed.length && !trimmed[end].isWhitespace()) end++
-                addPattern(trimmed.substring(start, end))
-                start = end
-            }
-        }
-        if (root.children.isEmpty()) {
-            throw IOException("Empty hyphenation pattern table")
-        }
+        patterns = LiangPatterns(reader)
     }
 
     /** Current number of cached tokens (always `<= maxCacheEntries`). */
@@ -144,7 +118,7 @@ class TurkishHyphenationEngine @JvmOverloads constructor(
      * Returns all valid [HyphenBreak] opportunities inside [token] in ascending offset order.
      * Results are cached in a bounded LRU map.
      */
-    fun detailedBreaks(token: String): List<HyphenBreak> {
+    override fun detailedBreaks(token: String): List<HyphenBreak> {
         if (token.length < 2) return emptyList()
         if (maxCacheEntries > 0) {
             synchronized(cacheLock) {
@@ -172,36 +146,6 @@ class TurkishHyphenationEngine @JvmOverloads constructor(
         needsHyphenAt(text, cutIndex)
 
     // --------------------------------------------------------- internals
-
-    private fun addPattern(pattern: String) {
-        var node = root
-        var gap = 0
-        val weights = ByteArray(pattern.length + 1)
-        for (i in pattern.indices) {
-            val c = pattern[i]
-            if (c in '0'..'9') {
-                weights[gap] = (c - '0').toByte()
-            } else {
-                var child = node.children[c]
-                if (child == null) {
-                    child = TrieNode()
-                    node.children[c] = child
-                }
-                node = child
-                gap++
-            }
-        }
-        val existing = node.weights
-        if (existing == null) {
-            val copy = ByteArray(gap + 1)
-            for (i in 0..gap) copy[i] = weights[i]
-            node.weights = copy
-        } else {
-            for (i in 0..gap) {
-                if (weights[i] > existing[i]) existing[i] = weights[i]
-            }
-        }
-    }
 
     private fun computeTokenBreaks(token: String): List<HyphenBreak> {
         val len = token.length
@@ -300,25 +244,7 @@ class TurkishHyphenationEngine @JvmOverloads constructor(
         // Guard against any exotic character expanding length under lowercasing.
         if (lower.length != len) return emptyList()
 
-        val padded = ".$lower."
-        val scores = ByteArray(padded.length + 1)
-
-        for (i in padded.indices) {
-            var node: TrieNode? = root
-            var j = i
-            while (j < padded.length) {
-                node = node!!.children[padded[j]] ?: break
-                val weights = node.weights
-                if (weights != null) {
-                    for (k in weights.indices) {
-                        val w = weights[k]
-                        if (w > scores[i + k]) scores[i + k] = w
-                    }
-                }
-                j++
-            }
-        }
-
+        val scores = patterns.scores(lower)
         applyTdkOverrides(lower, scores)
 
         val out = ArrayList<Int>(4)
