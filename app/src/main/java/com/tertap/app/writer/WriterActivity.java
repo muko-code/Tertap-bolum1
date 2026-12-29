@@ -998,6 +998,13 @@ public class WriterActivity extends AppCompatActivity {
         editorView.onDocumentChanged(true);
     }
 
+    private void fitDialogAction(Button button) {
+        // Android all-caps uses the button's text locale, which can still be the phone locale.
+        button.setTextLocale(AppLanguage.locale(this));
+        button.setAllCaps(true);
+        FontScaleGuard.fitAction(button);
+    }
+
     AlertDialog.Builder dialog(String title) {
         return new AlertDialog.Builder(this, R.style.TerminalDialog) {
             @Override public AlertDialog create() {
@@ -1007,7 +1014,7 @@ public class WriterActivity extends AppCompatActivity {
                             AlertDialog.BUTTON_NEUTRAL}) {
                         Button action = dialog.getButton(id);
                         if (action == null) continue;
-                        FontScaleGuard.fitAction(action);
+                        fitDialogAction(action);
                         action.setTextColor(Color.WHITE);
                         action.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
                     }
@@ -1131,12 +1138,12 @@ public class WriterActivity extends AppCompatActivity {
         Button license = new Button(box.getContext());
         license.setText(getString(R.string.licenses));
         license.setOnClickListener(v -> showLicenses());
-        FontScaleGuard.fitAction(license);
+        fitDialogAction(license);
         box.addView(license);
         Button privacy = new Button(box.getContext());
         privacy.setText(getString(R.string.privacy));
         privacy.setOnClickListener(v -> showPrivacyPolicy());
-        FontScaleGuard.fitAction(privacy);
+        fitDialogAction(privacy);
         box.addView(privacy);
         dialog(getString(R.string.action_open_settings)).setView(scroll(box)).setPositiveButton(getString(R.string.ok), (d,i) -> {
             prefs.edit().putString("defaultAuthor", TurkishTextRules.nfc(author.getText().toString().trim())).apply();

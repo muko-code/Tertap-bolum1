@@ -128,6 +128,16 @@ public class AppLanguageTest {
         assertEquals("?", owner.commands.entries().get(69).display);
         assertFalse(owner.command("boyut 5"));
         assertEquals("usage: size <10-32>", owner.lastFeedback());
+        assertEnglishPolicy(owner);
+    }
+
+    @Test public void cleanUsInstallOpensEnglishGuideAndPolicy() throws Exception {
+        WriterActivity owner = controller.get();
+        assertEquals("Tertap Guide", owner.book.title);
+        assertEnglishPolicy(owner);
+    }
+
+    private void assertEnglishPolicy(WriterActivity owner) throws Exception {
         owner.findViewById(R.id.settings_button).performClick();
         LinearLayout settings = dialogRows();
         settings.getChildAt(settings.getChildCount() - 1).performClick();
@@ -136,6 +146,38 @@ public class AppLanguageTest {
                 owner.getAssets().open("privacy_policy_en.txt"), "UTF-8")) {
             assertEquals(scanner.useDelimiter("\\A").next(), body.getText().toString());
         }
+    }
+
+    private static String displayedText(TextView button) {
+        if (button.getTransformationMethod() == null) return button.getText().toString();
+        return button.getTransformationMethod().getTransformation(button.getText(), button).toString();
+    }
+
+    @Test public void turkishButtonCapsFollowAppLanguageOnUsDevice() {
+        WriterActivity tr = choose("language", 1, "[ACTIVE] System", "Türkçe", "English");
+        tr.findViewById(R.id.settings_button).performClick();
+        LinearLayout settings = dialogRows();
+        int last = settings.getChildCount() - 1;
+        assertEquals("LİSANSLAR VE KAYNAK KODU", displayedText((TextView) settings.getChildAt(last - 1)));
+        assertEquals("GİZLİLİK POLİTİKASI", displayedText((TextView) settings.getChildAt(last)));
+    }
+
+    @Test @Config(qualifiers = "tr-rTR")
+    public void englishButtonCapsFollowAppLanguageOnTurkishDevice() {
+        WriterActivity en = choose("dil", 2, "[SECILI] Sistem", "Türkçe", "English");
+        assertEquals("tr", AppLanguage.locale(RuntimeEnvironment.getApplication()).getLanguage());
+        assertEquals(Locale.US, AppLanguage.locale(en));
+        en.findViewById(R.id.settings_button).performClick();
+        LinearLayout settings = dialogRows();
+        int last = settings.getChildCount() - 1;
+        assertEquals("LICENSES AND SOURCE CODE", displayedText((TextView) settings.getChildAt(last - 1)));
+        assertEquals("PRIVACY POLICY", displayedText((TextView) settings.getChildAt(last)));
+        ShadowAlertDialog.getLatestAlertDialog().dismiss();
+
+        assertTrue(en.command("finish"));
+        shadowOf(Looper.getMainLooper()).idle();
+        AlertDialog finish = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("FINISH", displayedText(finish.getButton(AlertDialog.BUTTON_POSITIVE)));
     }
 
     @Test @Config(qualifiers = "tr")
