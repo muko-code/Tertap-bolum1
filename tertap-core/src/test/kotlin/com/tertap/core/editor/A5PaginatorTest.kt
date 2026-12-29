@@ -356,8 +356,8 @@ class A5PaginatorTest {
         fun paginate(layout: A5BookLayout) = A5Paginator.paginate(
             paragraphs, measurer, spec = layout.printSpec(), hyphenationEnabled = false,
         )
-        val compact = A5BookLayout(8, 8, 10, 15, 110)
-        val airy = A5BookLayout(35, 35, 12, 30, 200)
+        val compact = A5BookLayout(8, 8, 10, 15, 110, mirrorMargins = false)
+        val airy = A5BookLayout(35, 35, 12, 30, 200, mirrorMargins = false)
         val densePages = paginate(compact)
         val airyPages = paginate(airy)
         assertEquals(47, densePages.spec.maxLinesPerPage)
@@ -387,18 +387,42 @@ class A5PaginatorTest {
 
     @Test fun layoutStepsClampWithoutDriftAndEqualUsesLastEdgeOrLeft() {
         var layout = A5BookLayout(10, 15, 18, 22, 140)
-        assertEquals(A5BookLayout(18, 18, 18, 18, 140), layout.equalized(null, 1))
-        layout = layout.step(Field.RIGHT, -1, 2).step(Field.LINE, 1, 2)
-        assertEquals(A5BookLayout(21, 21, 21, 21, 145), layout.equalized(Field.RIGHT, 2))
+        assertEquals(A5BookLayout(18, 18, 18, 18, 140), layout.equalized(null))
+        layout = layout.step(Field.RIGHT, -1).step(Field.LINE, 1)
+        assertEquals(A5BookLayout(21, 21, 21, 21, 145), layout.equalized(Field.RIGHT))
         repeat(40) {
-            for (field in Field.values()) layout = layout.step(field, 1, 1)
+            for (field in Field.values()) layout = layout.step(field, 1)
         }
         assertEquals(A5BookLayout(35, 35, 35, 35, 200), layout)
         repeat(40) {
-            for (field in Field.values()) layout = layout.step(field, -1, 2)
+            for (field in Field.values()) layout = layout.step(field, -1)
         }
         assertEquals(A5BookLayout(8, 8, 8, 8, 110), layout)
         assertEquals(A5PrintSpec.PDF, A5BookLayout.DEFAULT.printSpec())
         assertEquals(38f, A5BookLayout.DEFAULT.printSpec().leftMarginForPage(2), 0f)
+    }
+
+    @Test fun customBindingSwapsOnlyHorizontalMarginsOnEvenBodyPages() {
+        val paragraphs = List(210) { A5SourceParagraph(StyledParagraph.plain("Book $it")) }
+        for (mirror in listOf(true, false)) {
+            val layout = A5BookLayout(leftMm = 24, rightMm = 12, mirrorMargins = mirror)
+                .step(Field.LEFT, 1)
+            val result = A5Paginator.paginate(paragraphs, measurer, title = "Cover", spec = layout.printSpec())
+            assertTrue(result.bodyPageCount >= 6)
+            val excerpt = A5Paginator.renumber(result.pages.first(), 2, result.spec)
+            assertEquals(result.pages[1].marginLeftPt, excerpt.marginLeftPt, .001f)
+            val shift = excerpt.marginLeftPt - result.pages.first().marginLeftPt
+            val original = result.pages.first().lines.first().visualLine
+            val moved = excerpt.lines.first().visualLine
+            assertEquals(original.runs.first().xPt + shift, moved.runs.first().xPt, .001f)
+            assertEquals(original.hyphenX + shift, moved.hyphenX, .001f)
+            for (page in result.pages) {
+                val swap = mirror && page.pageNumber % 2 == 0
+                assertEquals((if (swap) 12 else 25) * A5PageMetrics.PT_PER_MM, page.marginLeftPt, .001f)
+                assertEquals((if (swap) 25 else 12) * A5PageMetrics.PT_PER_MM, page.marginRightPt, .001f)
+                assertEquals(43f, page.marginTopPt, .001f)
+                assertEquals(58f, page.marginBottomPt, .001f)
+            }
+        }
     }
 }

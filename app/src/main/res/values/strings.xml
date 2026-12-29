@@ -551,6 +551,13 @@
     <string name="a5_guides">GUIDES</string>
     <string name="a5_top">TOP</string>
     <string name="a5_bottom">BOTTOM</string>
+    <string name="a5_mirror">MIRROR MARGINS</string>
+    <string name="a5_inner">INNER</string>
+    <string name="a5_outer">OUTER</string>
+    <string name="a5_verso">Left</string>
+    <string name="a5_recto">Right</string>
+    <string name="a5_mirror_on">Mirror margins on</string>
+    <string name="a5_mirror_off">Mirror margins off</string>
     <string name="a5_left">LEFT</string>
     <string name="a5_right">RIGHT</string>
     <string name="a5_line">LINE</string>

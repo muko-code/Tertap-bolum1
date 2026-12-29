@@ -46,7 +46,11 @@ internal class A5PreviewView(
     fun show(sheet: A5Page, geometry: A5PrintSpec, edge: Field?) {
         page = sheet
         spec = geometry
-        highlight = edge
+        highlight = if (geometry.mirrorMargins && !sheet.isRecto) when (edge) {
+            Field.LEFT -> Field.RIGHT
+            Field.RIGHT -> Field.LEFT
+            else -> edge
+        } else edge
         invalidate()
     }
 

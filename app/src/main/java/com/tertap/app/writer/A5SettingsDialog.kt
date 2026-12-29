@@ -20,6 +20,7 @@ import androidx.core.graphics.PaintCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doAfterTextChanged
 import com.tertap.app.R
 import com.tertap.core.editor.A5BookLayout
 import com.tertap.core.editor.A5BookLayout.Field
@@ -64,6 +65,12 @@ internal class A5SettingsDialog(
     private val pdf = key("PDF") { export(true) }
     private val png = key("PNG") { export(false) }
     private val values = mutableMapOf<Field, TextView>()
+    private val mirror = key(text(R.string.a5_mirror)) {
+        val enabled = !layout.mirrorMargins
+        update(layout.copy(mirrorMargins = enabled),
+            if (enabled) R.string.a5_mirror_on else R.string.a5_mirror_off)
+    }
+    private val captions = mutableMapOf<Field, TextView>()
     private val controls = mutableListOf<View>()
 
     init {
@@ -90,15 +97,19 @@ internal class A5SettingsDialog(
         root.addView(preview, LayoutParams(MATCH_PARENT, 0, 1f).apply {
             setMargins(owner.dp(6), owner.dp(4), owner.dp(6), 0)
         })
-        root.addView(status, MATCH_PARENT, owner.dp(if (short) 18 else 26))
+        val feedback = LinearLayout(context)
+        feedback.cell(status, 1.7f)
+        feedback.cell(mirror)
+        controls.add(mirror)
+        root.addView(feedback, MATCH_PARENT, owner.dp(if (short) 30 else 42))
 
         val actions = LinearLayout(context)
         actions.cell(previous, 1.2f)
         actions.cell(next, 1.2f)
         actions.cell(key(text(R.string.a5_guides)) {
             preview.guides = !preview.guides
-            selectGuides(it)
-        }.also(::selectGuides), 1.5f)
+            select(it, preview.guides)
+        }.also { select(it, preview.guides) }, 1.5f)
         actions.cell(pdf)
         actions.cell(png)
         root.addView(actions, MATCH_PARENT, rowHeight)
@@ -113,7 +124,7 @@ internal class A5SettingsDialog(
         row(stepper(Field.LEFT, R.string.a5_left), stepper(Field.RIGHT, R.string.a5_right))
         val tools = LinearLayout(context)
         tools.cell(key(text(R.string.a5_equal)) {
-            update(layout.equalized(lastEdge, page), R.string.a5_equalized)
+            update(layout.equalized(lastEdge), R.string.a5_equalized)
         })
         tools.cell(key(text(R.string.a5_reset)) {
             lastEdge = null
@@ -186,25 +197,28 @@ internal class A5SettingsDialog(
         }
     }
 
-    private fun selectGuides(view: TextView) {
-        view.isSelected = preview.guides
-        view.setTextColor(if (preview.guides) surface else ink)
-        view.setBackgroundColor(if (preview.guides) ink else keyColor)
+    private fun select(view: TextView, active: Boolean) {
+        view.isSelected = active
+        view.setTextColor(if (active) surface else ink)
+        view.setBackgroundColor(if (active) ink else keyColor)
     }
 
     private fun stepper(field: Field, name: Int) = LinearLayout(context).apply {
-        val caption = owner.getString(name)
+        val caption = label(owner.getString(name), 12)
+        captions[field] = caption
         fun adjust(sign: String, direction: Int) = key(sign) {
-            val changed = layout.step(field, direction, page)
+            val changed = layout.step(field, direction)
             if (changed != layout) {
                 if (field != Field.LINE) lastEdge = field
                 update(changed, R.string.a5_saved)
             }
         }.also {
-            it.contentDescription = "$caption $sign"
+            val button = it
+            button.contentDescription = caption.text.toString() + " " + sign
+            caption.doAfterTextChanged { button.contentDescription = it.toString() + " " + sign }
             controls.add(it)
         }
-        cell(label(caption, 12), 1.3f)
+        cell(caption, 1.3f)
         cell(adjust("-", -1))
         cell(label("", 12).also { values[field] = it }, 1.5f)
         cell(adjust("+", 1))
@@ -271,8 +285,11 @@ internal class A5SettingsDialog(
         enable(pdf, ready)
         enable(png, ready)
         controls.forEach { enable(it, initialized && !exporting) }
+        select(mirror, layout.mirrorMargins)
+        captions.getValue(Field.LEFT).setText(if (layout.mirrorMargins) R.string.a5_inner else R.string.a5_left)
+        captions.getValue(Field.RIGHT).setText(if (layout.mirrorMargins) R.string.a5_outer else R.string.a5_right)
         for ((field, view) in values) {
-            val value = layout.value(field, page)
+            val value = layout.value(field)
             view.text = if (field == Field.LINE) lineLabel(value) else mmLabel(value)
         }
         if (pages == null) return
@@ -281,8 +298,11 @@ internal class A5SettingsDialog(
         } ?: fallback
         val dot = symbol('·', "-")
         val cross = symbol('×', "x")
-        counter.text = "A5 $page/" + pages.bodyPageCount + " $dot 148" + cross + "210 mm"
-        preview.show(pages.pages[page - 1], pages.spec, lastEdge)
+        val sheet = pages.pages[page - 1]
+        val side = text(if (sheet.isRecto) R.string.a5_recto else R.string.a5_verso)
+        val direction = if (pages.spec.mirrorMargins) " ($side)" else ""
+        counter.text = "A5 $page/" + pages.bodyPageCount + direction + " $dot 148" + cross + "210 mm"
+        preview.show(sheet, pages.spec, lastEdge)
     }
 
     private fun export(asPdf: Boolean) {

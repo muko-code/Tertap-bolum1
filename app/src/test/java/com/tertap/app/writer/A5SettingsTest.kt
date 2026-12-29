@@ -48,6 +48,8 @@ class A5SettingsTest {
         val first = Book("Lake")
         val second = Book("Lake")
         val prefs = owner.prefs
+        prefs.edit().putString(A5Preferences.key(first.id), "10,14,19,12,155").apply()
+        assertEquals(A5BookLayout(10, 14, 19, 12, 155, true), A5Preferences.load(prefs, first.id))
         val custom = A5BookLayout(10, 14, 19, 12, 155)
         A5Preferences.save(prefs, first.id, custom)
         first.title = "Updated"
@@ -80,16 +82,24 @@ class A5SettingsTest {
         assertTrue(dialog.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM != 0)
         val labels = root.descendants.filterIsInstance<TextView>().toList()
         fun button(text: String) = labels.single { it.text.toString() == text }
-        for (name in listOf("Book page settings", "GUIDES", "RIGHT", "LINE", "< PREV", "NEXT >")) {
+        for (name in listOf("Book page settings", "GUIDES", "INNER", "OUTER", "MIRROR MARGINS", "LINE", "< PREV", "NEXT >")) {
             val label = button(name)
             assertNull(label.transformationMethod)
         }
         await { button("PNG").isEnabled }
         assertTrue(labels.any { it.text.startsWith("A5 1/1 ") })
+        button("MIRROR MARGINS").performClick()
+        assertFalse(A5Preferences.load(owner.prefs, owner.book.id).mirrorMargins)
+        button("LEFT")
+        button("RIGHT")
+        button("Mirror margins off")
+        button("MIRROR MARGINS").performClick()
+        button("Mirror margins on")
+        assertTrue(A5Preferences.load(owner.prefs, owner.book.id).mirrorMargins)
         val preview = root.descendants.filterIsInstance<A5PreviewView>().single()
         button("GUIDES").performClick()
         assertFalse(preview.guides)
-        labels.single { it.contentDescription == "RIGHT +" }.performClick()
+        labels.single { it.contentDescription == "OUTER +" }.performClick()
         labels.single { it.contentDescription == "LINE +" }.performClick()
         button("EQUAL").performClick()
         assertEquals(A5BookLayout(14, 14, 14, 14, 145), A5Preferences.load(owner.prefs, owner.book.id))
@@ -112,15 +122,15 @@ class A5SettingsTest {
         val root = owner.activeA5.window!!.decorView as ViewGroup
         val labels = root.descendants.filterIsInstance<TextView>().toList()
         val preview = root.descendants.filterIsInstance<A5PreviewView>().single()
-        await { labels.any { it.text.startsWith("A5 2/3 ") } }
+        await { labels.any { it.text.startsWith("A5 2/3 (Left)") } }
         labels.single { it.text.toString() == "NEXT >" }.performClick()
-        assertTrue(labels.any { it.text.startsWith("A5 3/3 ") })
+        assertTrue(labels.any { it.text.startsWith("A5 3/3 (Right)") })
         for ((action, x) in listOf(MotionEvent.ACTION_DOWN to 12f, MotionEvent.ACTION_UP to 350f)) {
             val event = MotionEvent.obtain(0, 50, action, x, 150f, 0)
             preview.dispatchTouchEvent(event)
             event.recycle()
         }
-        assertTrue(labels.any { it.text.startsWith("A5 2/3 ") })
+        assertTrue(labels.any { it.text.startsWith("A5 2/3 (Left)") })
         assertSame(original, owner.book)
         assertEquals(0, book.lastPageIndex)
         val renderer = A5PageRenderer(owner)

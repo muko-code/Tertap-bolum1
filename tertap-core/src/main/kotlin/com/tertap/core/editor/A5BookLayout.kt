@@ -9,6 +9,7 @@ data class A5BookLayout(
     val leftMm: Int? = null,
     val rightMm: Int? = null,
     val linePercent: Int? = null,
+    val mirrorMargins: Boolean = true,
 ) {
     enum class Field { TOP, BOTTOM, LEFT, RIGHT, LINE }
 
@@ -23,43 +24,42 @@ data class A5BookLayout(
         return A5PrintSpec.PDF.copy(
             marginTopPt = m.marginTopPt, marginBottomPt = m.marginBottomPt,
             marginInnerPt = m.marginLeftPt, marginOuterPt = m.marginRightPt,
-            mirrorMargins = leftMm == null && rightMm == null,
+            mirrorMargins = mirrorMargins,
             lineHeightPt = m.lineHeightPt, maxLinesPerPage = m.linesPerPage,
             footerBaselineYPt = m.pageHeightPt - minOf(28f, m.marginBottomPt * 0.42f),
         )
     }
 
-    fun value(field: Field, page: Int): Float {
+    // Controls edit logical inner/outer values. Only the paginator swaps physical sides.
+    fun value(field: Field): Float {
         val spec = printSpec()
         return when (field) {
             Field.TOP -> spec.marginTopPt
             Field.BOTTOM -> spec.marginBottomPt
-            Field.LEFT -> spec.leftMarginForPage(page)
-            Field.RIGHT -> spec.rightMarginForPage(page)
+            Field.LEFT -> spec.marginInnerPt
+            Field.RIGHT -> spec.marginOuterPt
             Field.LINE -> return spec.lineHeightPt / spec.bodyFontSizePt
         } / A5PageMetrics.PT_PER_MM
     }
 
-    fun step(field: Field, direction: Int, page: Int): A5BookLayout {
+    fun step(field: Field, direction: Int): A5BookLayout {
         require(direction == 1 || direction == -1)
         if (field == Field.LINE) {
-            val percent = linePercent ?: (value(field, page) * 20).roundToInt() * 5
+            val percent = linePercent ?: (value(field) * 20).roundToInt() * 5
             return copy(linePercent = (percent + direction * 5).coerceIn(110, 200))
         }
-        val mm = (value(field, page).roundToInt() + direction).coerceIn(8, 35)
-        // On a verso page freeze the opposite side before switching to absolute left/right.
-        val verso = printSpec().mirrorMargins && page % 2 == 0
+        val mm = (value(field).roundToInt() + direction).coerceIn(8, 35)
         return when (field) {
             Field.TOP -> copy(topMm = mm)
             Field.BOTTOM -> copy(bottomMm = mm)
-            Field.LEFT -> copy(leftMm = mm, rightMm = if (verso) value(Field.RIGHT, page).roundToInt() else rightMm)
-            Field.RIGHT -> copy(rightMm = mm, leftMm = if (verso) value(Field.LEFT, page).roundToInt() else leftMm)
+            Field.LEFT -> copy(leftMm = mm)
+            Field.RIGHT -> copy(rightMm = mm)
             Field.LINE -> error("Handled above")
         }
     }
 
-    fun equalized(lastEdge: Field?, page: Int): A5BookLayout {
-        val mm = value(lastEdge?.takeUnless { it == Field.LINE } ?: Field.LEFT, page).roundToInt()
+    fun equalized(lastEdge: Field?): A5BookLayout {
+        val mm = value(lastEdge?.takeUnless { it == Field.LINE } ?: Field.LEFT).roundToInt()
         return copy(topMm = mm, bottomMm = mm, leftMm = mm, rightMm = mm)
     }
 

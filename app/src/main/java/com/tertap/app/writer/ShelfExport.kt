@@ -4,6 +4,7 @@ import com.tertap.app.R
 import android.content.ClipData
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.tertap.core.editor.A5Paginator
 import com.tertap.core.storage.TertapSerializer
 import kotlinx.coroutines.*
 import java.io.File
@@ -156,7 +157,7 @@ internal class ShelfExport(owner: WriterActivity) {
                             part
                         }
                         val pages = parts.flatMapIndexed { i, part ->
-                            part.pages.map { it.copy(pageNumber = numbers[i]) }
+                            part.pages.map { A5Paginator.renumber(it, numbers[i], part.spec) }
                         }
                         renderer.renderPdf(parts.first().copy(coverPage = null, pages = pages,
                             totalSourceLength = parts.sumOf { it.totalSourceLength }), out)
@@ -170,7 +171,7 @@ internal class ShelfExport(owner: WriterActivity) {
 
     private fun pageImage(book: Book, number: Int, out: OutputStream) {
         val result = renderer.paginate(snapshot(book.singlePage(number)))
-        val sheets = result.pages.map { it.copy(pageNumber = number) }
+        val sheets = result.pages.map { A5Paginator.renumber(it, number, result.spec) }
         renderer.renderPageImage(sheets, result.spec, out)
     }
 
@@ -206,7 +207,7 @@ internal class ShelfExport(owner: WriterActivity) {
                                     sheet++
                                     val numberText = sheet.toString().padStart(digits, '0')
                                     zip.entry("$path/" + context.getString(R.string.page_file, numberText)) {
-                                        renderer.renderPng(page.copy(pageNumber = sheet), result.spec, zip)
+                                        renderer.renderPng(A5Paginator.renumber(page, sheet, result.spec), result.spec, zip)
                                     }
                                 }
                             }

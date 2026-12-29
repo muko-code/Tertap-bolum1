@@ -885,6 +885,19 @@ object A5Paginator {
             block.lines[lineIdx].docEnd.coerceIn(block.sourceStart, block.sourceEnd)
         }
 
+    /** Independently paginated excerpts must bind on the side of their final printed number. */
+    fun renumber(page: A5Page, number: Int, spec: A5PrintSpec): A5Page {
+        require(number > 0)
+        val left = spec.leftMarginForPage(number)
+        val dx = left - page.marginLeftPt
+        return page.copy(
+            pageNumber = number, marginLeftPt = left, marginRightPt = spec.rightMarginForPage(number),
+            lines = if (dx == 0f) page.lines else page.lines.map {
+                it.copy(visualLine = shiftVisualLine(it.visualLine, dx, 0f))
+            },
+        )
+    }
+
     private fun shiftVisualLine(line: VisualLine, deltaX: Float, deltaY: Float): VisualLine {
         val shiftedRuns = if (line.runs.isEmpty()) {
             emptyList()

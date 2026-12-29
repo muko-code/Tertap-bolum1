@@ -551,6 +551,13 @@
     <string name="a5_guides">KILAVUZ</string>
     <string name="a5_top">ÜST</string>
     <string name="a5_bottom">ALT</string>
+    <string name="a5_mirror">AYNA SATIRI</string>
+    <string name="a5_inner">İÇ</string>
+    <string name="a5_outer">DIŞ</string>
+    <string name="a5_verso">Sol</string>
+    <string name="a5_recto">Sağ</string>
+    <string name="a5_mirror_on">Ayna satırı açık</string>
+    <string name="a5_mirror_off">Ayna satırı kapalı</string>
     <string name="a5_left">SOL</string>
     <string name="a5_right">SAĞ</string>
     <string name="a5_line">SATIR</string>
