@@ -425,4 +425,25 @@ class A5PaginatorTest {
             }
         }
     }
+
+    @Test fun cancellationStopsBeforeReadingTheNextParagraph() {
+        var read = 0
+        val source = object : AbstractList<A5SourceParagraph>() {
+            override val size = 100
+            override fun get(index: Int): A5SourceParagraph {
+                read++
+                return A5SourceParagraph(StyledParagraph.plain("Line $index"))
+            }
+        }
+        val cancelled = java.util.concurrent.CancellationException()
+        try {
+            A5Paginator.paginate(source, measurer, checkCancellation = {
+                if (read == 3) throw cancelled
+            })
+            org.junit.Assert.fail("Cancellation was swallowed")
+        } catch (error: java.util.concurrent.CancellationException) {
+            org.junit.Assert.assertSame(cancelled, error)
+            assertEquals(3, read)
+        }
+    }
 }

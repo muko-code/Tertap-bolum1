@@ -158,7 +158,9 @@ class A5PageRenderer @JvmOverloads constructor(context: Context, face: WritingFa
         style = Paint.Style.STROKE
     }
 
-    fun paginatePdf(snapshot: A5BookExportSnapshot): A5PaginationResult = paginate(snapshot, snapshot.layout.printSpec())
+    @JvmOverloads
+    fun paginatePdf(snapshot: A5BookExportSnapshot, checkCancellation: (() -> Unit)? = null): A5PaginationResult =
+        paginate(snapshot, snapshot.layout.printSpec(), checkCancellation)
 
     /** Paginates [snapshot] using the exact same print [TextMeasurer] used for drawing. */
     @JvmOverloads
@@ -166,6 +168,7 @@ class A5PageRenderer @JvmOverloads constructor(context: Context, face: WritingFa
         snapshot: A5BookExportSnapshot,
         spec: A5PrintSpec = if (snapshot.layout == A5BookLayout.DEFAULT) A5PrintSpec.DEFAULT
             else snapshot.layout.printSpec(),
+        checkCancellation: (() -> Unit)? = null,
     ): A5PaginationResult = A5Paginator.paginate(
         paragraphs = snapshot.paragraphs,
         measurer = measurer,
@@ -176,6 +179,7 @@ class A5PageRenderer @JvmOverloads constructor(context: Context, face: WritingFa
         hyphenationEnabled = snapshot.hyphenationEnabled && hyphenator != null,
         microTypographyEnabled = snapshot.microTypographyEnabled && fontManager.supportsVariableWidth(),
         opticalMarginEnabled = true,
+        checkCancellation = checkCancellation,
     )
 
     /** Draws the minimalist cover/title page (`#FFFFFF` paper, no page number). */

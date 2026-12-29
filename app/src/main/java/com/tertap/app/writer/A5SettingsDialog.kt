@@ -243,7 +243,7 @@ internal class A5SettingsDialog(
                 val pages = withContext(Dispatchers.Default) {
                     lock.withLock {
                         ensureActive()
-                        paginator.paginatePdf(input)
+                        paginator.paginatePdf(input) { ensureActive() }
                     }
                 }
                 if (initial && pages.bodyPage(page) == null) {

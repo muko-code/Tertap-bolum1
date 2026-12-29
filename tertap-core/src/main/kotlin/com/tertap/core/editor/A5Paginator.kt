@@ -367,9 +367,11 @@ object A5Paginator {
         hyphenationEnabled: Boolean = true,
         microTypographyEnabled: Boolean = true,
         opticalMarginEnabled: Boolean = true,
+        checkCancellation: (() -> Unit)? = null,
     ): A5PaginationResult {
         val sources = ArrayList<A5SourceParagraph>(document.paragraphCount)
         for (i in 0 until document.paragraphCount) {
+            checkCancellation?.invoke()
             val fmt = if (i < formats.size) formats[i] else ParagraphFormat.DEFAULT
             sources.add(A5SourceParagraph(document.paragraph(i), fmt))
         }
@@ -383,6 +385,7 @@ object A5Paginator {
             hyphenationEnabled = hyphenationEnabled,
             microTypographyEnabled = microTypographyEnabled,
             opticalMarginEnabled = opticalMarginEnabled,
+            checkCancellation = checkCancellation,
         )
     }
 
@@ -402,6 +405,7 @@ object A5Paginator {
         hyphenationEnabled: Boolean = true,
         microTypographyEnabled: Boolean = true,
         opticalMarginEnabled: Boolean = true,
+        checkCancellation: (() -> Unit)? = null,
     ): A5PaginationResult {
         val cleanTitle = TurkishTextRules.nfc(title).trim()
         val cleanAuthor = TurkishTextRules.nfc(author).trim()
@@ -426,6 +430,7 @@ object A5Paginator {
         val blocks = ArrayList<LaidOutBlock>(paragraphs.size)
         var docOffset = 0
         for (i in paragraphs.indices) {
+            checkCancellation?.invoke()
             val src = paragraphs[i]
             val sp = src.paragraph
             val rawText = sp.text
@@ -466,6 +471,7 @@ object A5Paginator {
         }
 
         for (bIdx in blocks.indices) {
+            checkCancellation?.invoke()
             var block = blocks[bIdx]
 
             when (block.kind) {
