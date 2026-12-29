@@ -108,8 +108,9 @@ final class CommandGuideSheet extends Dialog {
     private final EditText filterInput;
     private final TextView emptyView;
 
-    CommandGuideSheet(Context context, OnCommandSelected onSelect) {
+    CommandGuideSheet(WriterActivity context, OnCommandSelected onSelect) {
         super(context, R.style.TertapGuideSheet);
+        TertapCommandRegistry registry = context.commands;
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setCancelable(true);
         setCanceledOnTouchOutside(true);
@@ -142,7 +143,7 @@ final class CommandGuideSheet extends Dialog {
         header.setPadding(dp(density, 16), 0, dp(density, 4), 0);
 
         titleView = new TextView(context);
-        titleView.setText("~/rehber");
+        titleView.setText(context.getString(R.string.guide_path));
         titleView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         titleView.setTextSize(14f);
         titleView.setTextColor(COLOR_INK);
@@ -150,8 +151,8 @@ final class CommandGuideSheet extends Dialog {
         header.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         closeButton = new TextView(context);
-        closeButton.setText("[ESC]");
-        closeButton.setContentDescription("Kapat");
+        closeButton.setText(context.getString(R.string.esc));
+        closeButton.setContentDescription(context.getString(R.string.close));
         closeButton.setTypeface(Typeface.MONOSPACE);
         closeButton.setTextSize(12f);
         closeButton.setTextColor(COLOR_DESC);
@@ -177,7 +178,7 @@ final class CommandGuideSheet extends Dialog {
         slash.setTextColor(COLOR_LABEL);
         filterRow.addView(slash);
         filterInput = new EditText(context);
-        filterInput.setHint("filtre...");
+        filterInput.setHint(context.getString(R.string.filter));
         filterInput.setHintTextColor(COLOR_LABEL);
         filterInput.setTextColor(COLOR_INK);
         filterInput.setTypeface(Typeface.MONOSPACE);
@@ -241,7 +242,7 @@ final class CommandGuideSheet extends Dialog {
             body.setVisibility(section.expanded ? View.VISIBLE : View.GONE);
             body.setPadding(0, 0, 0, dp(density, 4));
 
-            for (TertapCommandRegistry.Entry entry : TertapCommandRegistry.entriesOf(category)) {
+            for (TertapCommandRegistry.Entry entry : registry.entriesOf(category)) {
                 View row = buildRow(context, entry, density, maxCmdWidth, onSelect);
                 section.rows.add(row);
                 section.entries.add(entry);
@@ -252,14 +253,14 @@ final class CommandGuideSheet extends Dialog {
             boolean sharing = category == TertapCommandRegistry.Category.PAYLASIM;
             if (sharing || category == TertapCommandRegistry.Category.KISAYOLLAR) {
                 List<String> tips = sharing ? java.util.Collections.singletonList(
-                    "Çekmecedeki raf 1 ve kitap 1 kimliklerini doğrudan komutlarda kullanabilirsin.")
-                    : TertapCommandRegistry.tips();
+                    context.getString(R.string.tip_ids))
+                    : registry.tips();
                 for (String tip : tips) {
                     TextView t = new TextView(context);
                     t.setTypeface(Typeface.MONOSPACE);
                     t.setTextSize(11.5f);
                     t.setTextColor(COLOR_LABEL);
-                    t.setText("# " + tip);
+                    t.setText(tip);
                     t.setClickable(false);
                     t.setFocusable(false);
                     t.setPadding(dp(density, 16), dp(density, 5), dp(density, 16), dp(density, 5));
@@ -283,7 +284,7 @@ final class CommandGuideSheet extends Dialog {
         }
 
         emptyView = new TextView(context);
-        emptyView.setText("eşleşme yok");
+        emptyView.setText(context.getString(R.string.no_matches));
         emptyView.setTypeface(Typeface.MONOSPACE);
         emptyView.setTextSize(12f);
         emptyView.setTextColor(COLOR_LABEL);

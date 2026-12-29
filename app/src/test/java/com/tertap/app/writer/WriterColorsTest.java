@@ -17,7 +17,7 @@ import org.robolectric.shadows.ShadowAlertDialog;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 28)
+@Config(qualifiers = "tr", sdk = 28)
 public class WriterColorsTest {
     @Test public void hexRequiresSixDigits() {
         assertEquals(Integer.valueOf(0xff00abef), WriterColors.parse("#00aBeF"));

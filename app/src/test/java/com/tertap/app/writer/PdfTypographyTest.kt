@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(qualifiers = "tr", sdk = [33])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PdfTypographyTest {
     @Test fun printPaintUsesBundledFacesAndTurkishGlyphs() {
@@ -79,6 +79,19 @@ class PdfTypographyTest {
         for (page in pdf.pages) {
             assertEquals(43f, page.lines.first().visualLine.topYPt)
             assertTrue(page.lines.last().visualLine.bottomYPt <= spec.pageHeightPt - spec.marginBottomPt)
+        }
+    }
+
+    @Test @Config(qualifiers = "en-rUS")
+    fun englishPrintAndImageIgnoreTurkishHyphenationPreference() {
+        val renderer = A5PageRenderer(RuntimeEnvironment.getApplication())
+        val text = "yapıyorsun veremiyorum açılırken yapay sekmeler ".repeat(8).trim()
+        val snapshot = A5BookExportSnapshot("", "",
+            listOf(A5SourceParagraph(StyledParagraph.plain(text))), 0, true, true)
+        for (result in listOf(renderer.paginatePdf(snapshot), renderer.paginate(snapshot))) {
+            val lines = result.pages.flatMap { it.lines }
+            assertTrue(lines.size > 1)
+            assertFalse(lines.any { it.visualLine.endsWithHyphen })
         }
     }
 

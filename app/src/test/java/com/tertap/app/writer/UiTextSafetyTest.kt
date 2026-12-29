@@ -6,6 +6,8 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.w3c.dom.Node
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [33])
 class UiTextSafetyTest {
     private val main = File("src/main").takeIf { it.isDirectory } ?: File("app/src/main")
     private val forbidden = Regex("[^ -~\\n\\tçÇğĞıİöÖşŞüÜ]")
@@ -31,15 +33,25 @@ class UiTextSafetyTest {
     }
 
     @Test fun guideAndKeyLabels() {
-        TertapCommandRegistry.categories().forEach { safe("category", it.label) }
-        TertapCommandRegistry.entries().forEach {
-            safe("command", it.display)
-            safe(it.display, it.description)
-            safe(it.display, it.fill)
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        for (language in listOf("tr", "en")) {
+            val context = app.createConfigurationContext(android.content.res.Configuration().apply {
+                setLocale(java.util.Locale.forLanguageTag(language))
+            })
+            val registry = TertapCommandRegistry(context)
+            TertapCommandRegistry.categories().forEach { safe("category", context.getString(it.label)) }
+            assertEquals(70, registry.entries().size)
+            registry.entries().forEach {
+                safe("command", it.display)
+                safe(it.display, it.description)
+                safe(it.display, it.fill)
+            }
+            registry.tips().forEach { safe("tip", it) }
+            TertapKeyAction.values().forEach { safe(it.name, context.getString(it.label)) }
+            safe("guide", WriterActivity.buildPlainText(Guide.create(context)))
+            val file = if (language == "en") "privacy_policy_en.txt" else "gizlilik_politikasi.txt"
+            safe(file, context.assets.open(file).bufferedReader().use { it.readText() })
         }
-        TertapCommandRegistry.tips().forEach { safe("tip", it) }
-        TertapKeyAction.values().forEach { safe(it.name, it.label) }
-        safe("guide", WriterActivity.buildPlainText(Guide.create()))
     }
 
     @Test fun javaAndKotlinStrings() {

@@ -140,7 +140,7 @@
                         android:paddingRight="2dp"
                         android:textSize="13sp"
                         app:backgroundTint="@android:color/transparent"
-                        android:text="KLAVYE" />
+                        android:text="@string/keyboard" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/new_session_button"
@@ -156,7 +156,7 @@
                         android:paddingRight="2dp"
                         android:textSize="13sp"
                         app:backgroundTint="@android:color/transparent"
-                        android:text="YENİ KİTAP" />
+                        android:text="@string/new_book" />
                 </LinearLayout>
             </LinearLayout>
 

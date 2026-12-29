@@ -25,7 +25,7 @@ import org.robolectric.shadows.ShadowAlertDialog;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 28)
+@Config(qualifiers = "tr", sdk = 28)
 public class SlashCommandsTest {
     private ActivityController<TertapActivity> controller;
     private WriterActivity activity;
@@ -264,13 +264,13 @@ public class SlashCommandsTest {
             "yazar (Ad)", "raf yeni (Ad)", "raf sil (Ad)", "(Raf)>", "aç (Raf)>", "aç (Raf) > (Ad)",
             "(Raf) > (Ad)", "yeni (Raf) > (Ad)", "sil (Raf) > (Ad)", "taşı (Kitap) > (Raf)",
             "taşı > (Raf)", "taşı", "taşı (Kitap)", "/(Metin)"};
-        assertFalse(TertapCommandRegistry.entries().stream().anyMatch(e ->
+        assertFalse(activity.commands.entries().stream().anyMatch(e ->
             e.display.contains("kitap yeni") || e.display.contains("(Raf)/") || e.display.equals("raf (Ad)")));
         for (String label : expected) {
-            assertTrue(label, TertapCommandRegistry.entries().stream().anyMatch(e ->
+            assertTrue(label, activity.commands.entries().stream().anyMatch(e ->
                 e.display.equals(label) && TertapCommandRegistry.matchesFilter(e, WriterActivity.normalize(label))));
         }
-        assertTrue(TertapCommandRegistry.entries().stream().anyMatch(e ->
+        assertTrue(activity.commands.entries().stream().anyMatch(e ->
             TertapCommandRegistry.matchesFilter(e, "/yagmur")));
     }
 }

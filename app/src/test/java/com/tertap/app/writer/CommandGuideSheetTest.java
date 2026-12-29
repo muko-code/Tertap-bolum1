@@ -18,7 +18,7 @@ import static com.tertap.app.writer.Book.Status;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 28)
+@Config(qualifiers = "tr", sdk = 28)
 public class CommandGuideSheetTest {
     private ActivityController<TertapActivity> controller;
     private WriterActivity activity;
@@ -102,7 +102,7 @@ public class CommandGuideSheetTest {
     }
 
     @Test public void guideUsesParenthesesForPlaceholdersAndKeepsDirectionSigns() {
-        for (TertapCommandRegistry.Entry entry : TertapCommandRegistry.entries()) {
+        for (TertapCommandRegistry.Entry entry : activity.commands.entries()) {
             assertFalse(entry.display, entry.display.contains("<"));
             assertFalse(entry.description, entry.description.contains("<"));
         }
@@ -242,7 +242,7 @@ public class CommandGuideSheetTest {
     @Test public void shareSectionIncludesExamplesTipAndFilterableRows() {
         activity.command("rehber");
         CommandGuideSheet sheet = activity.activeGuideSheet;
-        assertEquals("PAYLAŞIM", sheet.section(4).category.label);
+        assertEquals("PAYLAŞIM", activity.getString(sheet.section(4).category.label));
         assertEquals(6, sheet.section(4).entries.size());
         for (TertapCommandRegistry.Entry entry : sheet.section(4).entries) {
             assertTrue(entry.description.contains(" - "));

@@ -29,7 +29,7 @@ import java.util.Set;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 28)
+@Config(qualifiers = "tr", sdk = 28)
 public class LayerOneAppTest {
     private ActivityController<TertapActivity> controller;
     private WriterActivity activity;

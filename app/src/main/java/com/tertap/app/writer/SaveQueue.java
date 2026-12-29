@@ -1,5 +1,6 @@
 package com.tertap.app.writer;
 
+import com.tertap.app.R;
 import android.os.Handler;
 import android.os.Looper;
 import com.tertap.core.storage.TertapAutoSaver;
@@ -23,11 +24,12 @@ final class SaveQueue {
     private boolean pending;
     private String lastSavedBookId;
     private String lastSavedHash;
-    String state = "Kaydedildi";
+    String state;
 
     SaveQueue(WriterActivity owner, BookStore store) {
         this.owner = owner;
         this.store = store;
+        state = owner.getString(R.string.saved);
         writer.setKeepAliveTime(2, TimeUnit.SECONDS);
         writer.allowCoreThreadTimeOut(true);
     }
@@ -57,7 +59,7 @@ final class SaveQueue {
     void dirty() {
         pending = true;
         generation++;
-        state = "Yazılıyor";
+        state = owner.getString(R.string.typing);
         main.removeCallbacks(delayed);
         main.postDelayed(delayed, TertapAutoSaver.DEFAULT_DEBOUNCE_MS);
     }
@@ -79,26 +81,28 @@ final class SaveQueue {
                 main.post(() -> {
                     if (generation != token || owner.book != target) return;
                     pending = false;
-                    state = "Kaydedildi";
+                    state = owner.getString(R.string.saved);
                     owner.status();
                 });
             });
             return;
         }
 
+        state = owner.getString(R.string.saving);
+        owner.status();
         copy.updatedAt = System.currentTimeMillis();
         writer.execute(() -> {
             boolean saved = write(copy, mode, scrollYPt);
             main.post(() -> {
                 if (generation != token || owner.book != target) return;
                 pending = !saved;
-                state = saved ? "Kaydedildi" : "Kayıt hatası";
+                state = saved ? owner.getString(R.string.saved) : owner.getString(R.string.save_failed);
                 if (saved) {
                     target.updatedAt = copy.updatedAt;
                     lastSavedBookId = target.id;
                     lastSavedHash = candidateHash;
                 } else {
-                    owner.note("Kaydedilemedi. Depolama alanını kontrol edin.");
+                    owner.note(owner.getString(R.string.storage_error));
                 }
                 owner.status();
             });
@@ -135,7 +139,7 @@ final class SaveQueue {
             generation++;
             store.writeSession(target, scrollYPt);
             pending = false;
-            state = "Kaydedildi";
+            state = owner.getString(R.string.saved);
             owner.status();
             return true;
         }
@@ -162,14 +166,14 @@ final class SaveQueue {
         }
         if (!ok) {
             target.updatedAt = previous;
-            owner.note("Kaydedilemedi. Depolama alanını kontrol edin.");
+            owner.note(owner.getString(R.string.storage_error));
         } else if (active) {
             lastSavedBookId = target.id;
             lastSavedHash = store.toTertapFile(target, mode).getContentHash();
         }
         if (active) {
             pending = !ok;
-            state = ok ? "Kaydedildi" : "Kayıt hatası";
+            state = ok ? owner.getString(R.string.saved) : owner.getString(R.string.save_failed);
             owner.status();
         }
         return ok;

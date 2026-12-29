@@ -1,5 +1,6 @@
 package com.tertap.app.writer
 
+import com.tertap.app.R
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -59,13 +60,13 @@ internal class SelectionActionBar(
             }
         }
 
-        copyButton = makeActionButton(context, "Kopyala") { callbacks.onCopy() }
+        copyButton = makeActionButton(context, context.getString(R.string.copy)) { callbacks.onCopy() }
         cutDivider = makeHairline(context)
-        cutButton = makeActionButton(context, "Kes") { callbacks.onCut() }
+        cutButton = makeActionButton(context, context.getString(R.string.cut)) { callbacks.onCut() }
         pasteDivider = makeHairline(context)
-        pasteButton = makeActionButton(context, "Yapıştır") { callbacks.onPaste() }
+        pasteButton = makeActionButton(context, context.getString(R.string.paste)) { callbacks.onPaste() }
         val selectAllDivider = makeHairline(context)
-        selectAllButton = makeActionButton(context, "Tümünü Seç") { callbacks.onSelectAll() }
+        selectAllButton = makeActionButton(context, context.getString(R.string.select_all)) { callbacks.onSelectAll() }
 
         val btnHeight = dp(38)
         container.addView(copyButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, btnHeight))

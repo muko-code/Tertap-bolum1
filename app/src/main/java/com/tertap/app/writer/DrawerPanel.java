@@ -15,7 +15,6 @@ import com.tertap.app.R;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 /** One scrollable surface in the uncovered portion of the open drawer. */
 final class DrawerPanel extends LinearLayout {
@@ -97,7 +96,7 @@ final class DrawerPanel extends LinearLayout {
         int inset = owner.dp(4);
         setPadding(inset, inset, inset, inset);
         if (footer != null) removeView(footer);
-        footer = button("TAM KAPAT", this::close);
+        footer = button(owner.getString(R.string.panel_close), this::close);
         addView(footer, -1, -2);
         if (!isOpen()) {
             setVisibility(VISIBLE);
@@ -210,12 +209,12 @@ final class DrawerPanel extends LinearLayout {
         title.setSingleLine();
         title.setEllipsize(TextUtils.TruncateAt.END);
         body.addView(title, -1, -2);
-        action("BİLGİ", this::info);
-        action("PAYLAŞ", this::share);
+        action(owner.getString(R.string.panel_info), this::info);
+        action(owner.getString(R.string.panel_share), this::share);
         if (Shelves.OTHER.equals(shelf)) return;
-        action("YENİDEN ADLANDIR", this::rename);
-        if (book != null) action("TAŞI", this::move);
-        action("SİL", this::confirmDelete);
+        action(owner.getString(R.string.panel_rename), this::rename);
+        if (book != null) action(owner.getString(R.string.panel_move), this::move);
+        action(owner.getString(R.string.panel_delete), this::confirmDelete);
     }
 
     private void page(String title) {
@@ -224,7 +223,7 @@ final class DrawerPanel extends LinearLayout {
 
     private void page(String title, Runnable parent) {
         reset(parent);
-        action("<- GERİ", parent);
+        action(owner.getString(R.string.panel_back), parent);
         TextView heading = text(title, 13);
         heading.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         body.addView(heading, -1, -2);
@@ -234,14 +233,14 @@ final class DrawerPanel extends LinearLayout {
     }
 
     private void share() {
-        page("PAYLAŞ");
+        page(owner.getString(R.string.panel_share));
         if (book != null) {
-            action("KİTABI PAYLAŞ", this::formats);
-            action("SAYFALARI PAYLAŞ", this::pageFormats);
+            action(owner.getString(R.string.share_book), this::formats);
+            action(owner.getString(R.string.share_pages), this::pageFormats);
             return;
         }
-        wrappedAction("TÜM RAFI PAYLAŞ (.ZIP)", this::formats);
-        wrappedAction("İSİMLERİ METİN PAYLAŞ", () -> {
+        wrappedAction(owner.getString(R.string.share_zip), this::formats);
+        wrappedAction(owner.getString(R.string.share_titles), () -> {
             List<Book> books = library.booksOn(shelf);
             if (books.isEmpty()) emptyShelf();
             else send(ShelfExport.names(name(), books));
@@ -250,7 +249,7 @@ final class DrawerPanel extends LinearLayout {
 
     private void emptyShelf() {
         share();
-        body.addView(text("Bu rafta paylaşılacak kitap yok", 12), -1, -2);
+        body.addView(text(owner.getString(R.string.empty_shelf), 12), -1, -2);
     }
 
     private void formats() {
@@ -258,14 +257,14 @@ final class DrawerPanel extends LinearLayout {
             emptyShelf();
             return;
         }
-        page("FORMAT SEÇ", this::share);
+        page(owner.getString(R.string.choose_format), this::share);
         for (ShelfExport.Format format : ShelfExport.Format.values()) {
             action("." + format.name(), () -> prepare(format, null, this::formats));
         }
     }
 
     private void pageFormats() {
-        page("FORMAT SEÇ", this::share);
+        page(owner.getString(R.string.choose_format), this::share);
         for (ShelfExport.Format format : new ShelfExport.Format[]{
                 ShelfExport.Format.PNG, ShelfExport.Format.PDF, ShelfExport.Format.TXT}) {
             action("." + format.name(), () -> new Keypad(format).show());
@@ -289,7 +288,7 @@ final class DrawerPanel extends LinearLayout {
 
         void show() {
             owner.hideKeyboard();
-            page("Çıktı: ." + format.name(), DrawerPanel.this::pageFormats);
+            page(owner.getString(R.string.output_format, format.name()), DrawerPanel.this::pageFormats);
             body.addView(tags, -1, -2);
             body.addView(current, -1, -2);
             String[] keys = {"1","2","3","4","5","6","7","8","9","C","0","<-"};
@@ -306,8 +305,8 @@ final class DrawerPanel extends LinearLayout {
                 body.addView(line, -1, -2);
             }
             body.addView(warning, -1, -2);
-            action("EKLE", () -> {
-                String error = selected.add(digits);
+            action(owner.getString(R.string.keypad_add), () -> {
+                Integer error = selected.add(digits);
                 if (error == null) digits = "";
                 refresh(error);
             });
@@ -324,12 +323,12 @@ final class DrawerPanel extends LinearLayout {
         }
 
         private void updateInput() {
-            current.setText("Girilen: " + (digits.isEmpty() ? "-" : digits) + " / " + selected.total);
+            current.setText(owner.getString(R.string.entered, digits.isEmpty() ? "-" : digits, selected.total));
         }
 
-        private void refresh(String error) {
+        private void refresh(Integer error) {
             updateInput();
-            warning.setText(error);
+            warning.setText(error == null ? "" : owner.getString(error));
             warning.setVisibility(error == null ? GONE : VISIBLE);
             tags.removeAllViews();
             List<Integer> pages = selected.pages();
@@ -346,11 +345,11 @@ final class DrawerPanel extends LinearLayout {
                     selected.remove(number);
                     refresh(null);
                 });
-                tag.setContentDescription(number + ". sayfayı çıkar");
+                tag.setContentDescription(owner.getString(R.string.remove_page, number));
                 tag.setMinHeight(owner.dp(32));
                 line.addView(tag, new LinearLayout.LayoutParams(0, -2, 1));
             }
-            submit.setText("GÖNDER (" + pages.size() + ")");
+            submit.setText(owner.getString(R.string.send_count, pages.size()));
             submit.setEnabled(!pages.isEmpty());
             submit.setAlpha(pages.isEmpty() ? .5f : 1f);
         }
@@ -362,13 +361,13 @@ final class DrawerPanel extends LinearLayout {
             emptyShelf();
             return;
         }
-        page("PAYLAŞ", parent);
+        page(owner.getString(R.string.panel_share), parent);
         int total = pages != null ? pages.size() : books.size();
-        TextView status = text("Hazırlanıyor... (0/" + total + ")", 12);
+        TextView status = text(owner.getString(R.string.progress_share, 0, total), 12);
         body.addView(status, -1, -2);
         cancelExport = ShelfExport.start(owner, book == null ? name() : null, books, format, pages, new ShelfExport.Listener() {
             @Override public void progress(int done, int total) {
-                status.setText("Hazırlanıyor... (" + done + "/" + total + ")");
+                status.setText(owner.getString(R.string.progress_share, done, total));
             }
 
             @Override public void ready(Intent intent) {
@@ -379,16 +378,16 @@ final class DrawerPanel extends LinearLayout {
 
             @Override public void failed() {
                 cancelExport = null;
-                status.setText("Paylaşım hazırlanamadı.");
+                status.setText(owner.getString(R.string.prepare_error));
             }
         });
     }
 
     private void send(Intent intent) {
         try {
-            owner.startActivity(Intent.createChooser(intent, book == null ? "Rafı paylaş" : "Kitabı paylaş"));
+            owner.startActivity(Intent.createChooser(intent, book == null ? owner.getString(R.string.share_shelf) : owner.getString(R.string.share_one)));
         } catch (android.content.ActivityNotFoundException | SecurityException e) {
-            body.addView(text("Paylaşım açılamadı.", 12), -1, -2);
+            body.addView(text(owner.getString(R.string.share_error), 12), -1, -2);
         }
     }
 
@@ -400,34 +399,34 @@ final class DrawerPanel extends LinearLayout {
     }
 
     private String time(long millis) {
-        if (millis <= 0) return "Bilinmiyor";
-        return new SimpleDateFormat("dd.MM.yyyy HH:mm", new Locale("tr", "TR")).format(new Date(millis));
+        if (millis <= 0) return owner.getString(R.string.unknown);
+        return new SimpleDateFormat(owner.getString(R.string.timestamp), AppLanguage.locale(owner)).format(new Date(millis));
     }
 
     void info() {
-        page("Bilgi");
+        page(owner.getString(R.string.info));
         if (book == null) {
-            detail("Raf", name());
-            detail("Kimlik", "raf " + (shelves.ids().indexOf(shelf) + 1));
-            detail("Kitap sayısı", String.valueOf(library.booksOn(shelf).size()));
+            detail(owner.getString(R.string.shelf), name());
+            detail(owner.getString(R.string.identity), owner.getString(R.string.shelf_number, shelves.ids().indexOf(shelf) + 1));
+            detail(owner.getString(R.string.book_count), String.valueOf(library.booksOn(shelf).size()));
             return;
         }
         int words = 0;
         for (Book.Page p : book.pages) for (Book.Paragraph line : p.lines) words += line.words;
-        detail("Kitap", name());
-        detail("Kimlik", "kitap " + library.numberOf(book));
-        detail("Raf", shelves.name(shelves.shelfOf(book)));
-        detail("Yazar", book.author);
-        detail("Durum", book.status == Book.Status.ACTIVE ? "Aktif" : "Tamamlandı");
-        detail("Sayfa", String.valueOf(book.pages.size()));
-        detail("Kelime", String.valueOf(words));
-        detail("Oluşturulma", time(book.createdAt));
-        detail("Güncelleme", time(book.updatedAt));
-        detail("Kitap ID", book.id);
+        detail(owner.getString(R.string.book), name());
+        detail(owner.getString(R.string.identity), owner.getString(R.string.book_number, library.numberOf(book)));
+        detail(owner.getString(R.string.shelf), shelves.name(shelves.shelfOf(book)));
+        detail(owner.getString(R.string.author), book.author);
+        detail(owner.getString(R.string.status), book.status == Book.Status.ACTIVE ? owner.getString(R.string.active) : owner.getString(R.string.completed));
+        detail(owner.getString(R.string.pages), String.valueOf(book.pages.size()));
+        detail(owner.getString(R.string.words), String.valueOf(words));
+        detail(owner.getString(R.string.created), time(book.createdAt));
+        detail(owner.getString(R.string.updated), time(book.updatedAt));
+        detail(owner.getString(R.string.book_id), book.id);
     }
 
     private void rename() {
-        page("Yeniden adlandır");
+        page(owner.getString(R.string.rename));
         EditText input = new EditText(body.getContext());
         input.setSingleLine();
         input.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -435,7 +434,7 @@ final class DrawerPanel extends LinearLayout {
         input.setTypeface(Typeface.MONOSPACE);
         input.setTextColor(ink);
         input.setBackgroundTintList(ColorStateList.valueOf(ink));
-        input.setContentDescription("Yeni ad");
+        input.setContentDescription(owner.getString(R.string.new_name));
         input.setText(name());
         body.addView(input, -1, -2);
         TextView error = text("", 12);
@@ -444,11 +443,11 @@ final class DrawerPanel extends LinearLayout {
         Runnable save = () -> {
             String title = input.getText().toString().trim();
             if (title.isEmpty() || title.contains(">") || title.contains("/")) {
-                error.setText("Geçerli bir ad girin.");
+                error.setText(owner.getString(R.string.invalid_name));
             } else if (book == null && !shelves.rename(shelf, title)) {
-                error.setText("Raf adı kullanılıyor.");
+                error.setText(owner.getString(R.string.name_taken));
             } else if (book != null && !library.renameBook(book, title)) {
-                error.setText("Kaydedilemedi.");
+                error.setText(owner.getString(R.string.save_error));
             } else {
                 library.refresh();
                 owner.status();
@@ -457,7 +456,7 @@ final class DrawerPanel extends LinearLayout {
             }
             error.setVisibility(VISIBLE);
         };
-        action("KAYDET", save);
+        action(owner.getString(R.string.panel_save), save);
         input.setOnEditorActionListener((v, id, event) -> {
             if (event == null || event.getAction() == KeyEvent.ACTION_DOWN) save.run();
             return true;
@@ -467,26 +466,25 @@ final class DrawerPanel extends LinearLayout {
     }
 
     private void move() {
-        page("Taşı");
+        page(owner.getString(R.string.move));
         for (String id : shelves.ids()) {
             wrappedAction(shelves.name(id), () -> {
                 shelves.assign(book, id);
                 library.refresh();
-                owner.note("Raf - " + shelves.name(id));
+                owner.note(owner.getString(R.string.assigned, shelves.name(id)));
                 menu();
             });
         }
     }
 
     private void confirmDelete() {
-        page("Sil");
-        String warning = book == null ? " rafı silinsin mi? Kitaplar Diğer rafına aktarılacak."
-            : " kitabı silinsin mi?";
-        body.addView(text(name() + warning, 12), -1, -2);
-        TextView error = text("Silinemedi.", 12);
+        page(owner.getString(R.string.delete));
+        String warning = owner.getString(book == null ? R.string.delete_shelf : R.string.delete_book, name());
+        body.addView(text(warning, 12), -1, -2);
+        TextView error = text(owner.getString(R.string.panel_delete_error), 12);
         error.setVisibility(GONE);
         body.addView(error, -1, -2);
-        action("SİL", () -> {
+        action(owner.getString(R.string.panel_delete), () -> {
             boolean active = book != null && book == owner.book;
             if (book == null) {
                 shelves.remove(shelf);
@@ -498,6 +496,6 @@ final class DrawerPanel extends LinearLayout {
             close();
             if (active) owner.desk();
         });
-        action("VAZGEÇ", this::menu);
+        action(owner.getString(R.string.panel_cancel), this::menu);
     }
 }

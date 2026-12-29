@@ -1,5 +1,8 @@
 package com.tertap.app.writer;
 
+import android.content.Context;
+import android.content.res.Resources;
+import com.tertap.app.R;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -11,27 +14,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Single data source for the `Komut~$` line: parser (head + alias resolution), exact usage
- * strings, live suggestion strip and the `~/rehber` directory all read from this class,
- * so a new command only has to be declared here (+ one `case` in `WriterActivity.command`).
- *
- * Pure Java (no Android dependency) so it can be unit-tested directly.
- */
+/** Command parsing is locale-independent. Each UI gets its own localized directory. */
 final class TertapCommandRegistry {
-    private TertapCommandRegistry() {}
-
     /** `~/rehber` categories in display order. */
     enum Category {
-        KITAPLAR("KİTAPLAR"),
-        SAYFA_BOLUM("SAYFA & BÖLÜM"),
-        GORUNUM("GÖRÜNÜM"),
-        DOSYA_OTURUM("DOSYA & OTURUM"),
-        PAYLASIM("PAYLAŞIM"),
-        KISAYOLLAR("KISAYOLLAR");
+        KITAPLAR(R.string.category_kitaplar),
+        SAYFA_BOLUM(R.string.category_sayfa_bolum),
+        GORUNUM(R.string.category_gorunum),
+        DOSYA_OTURUM(R.string.category_dosya_oturum),
+        PAYLASIM(R.string.category_paylasim),
+        KISAYOLLAR(R.string.category_kisayollar);
 
-        final String label;
-        Category(String label) { this.label = label; }
+        final int label;
+        Category(int label) { this.label = label; }
     }
 
     /** One line of the `~/rehber` directory (also a suggestion-strip candidate). */
@@ -43,11 +38,11 @@ final class TertapCommandRegistry {
         final String fill;
         final boolean suggestable;
 
-        Entry(Category category, String display, String description, String fill, boolean suggestable) {
+        Entry(Category category, String[] row, boolean suggestable) {
             this.category = category;
-            this.display = display;
-            this.description = description;
-            this.fill = fill;
+            this.display = row[0];
+            this.description = row[1];
+            this.fill = row[2];
             this.suggestable = suggestable;
         }
 
@@ -117,12 +112,12 @@ final class TertapCommandRegistry {
 
     private static final Map<String, String> ALIASES = new HashMap<>();
     private static final Set<String> HEADS = new HashSet<>(Arrays.asList(
-        "renkler", "lisans", "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "yazitipi", "font",
+        "dil", "renkler", "lisans", "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "yazitipi", "font",
         "tireleme", "esneklik", "noktalama", "ice", "disa", "kaydet", "kapat", "duraklat", "bitir", "devam", "git",
         "sayfa", "sonraki", "onceki", "bolum", "bul", "degistir", "hizala", "isim", "ad", "yazar",
         "raf paylas", "kitap paylas", "sayfa paylas",
         "gonder", "paylas", "bilgi", "istatistik", "raflar", "raf", "kelime", "odak", "tasi"));
-    private static final Map<String, String> USAGE = new HashMap<>();
+    private static final Map<String, Integer> USAGE = new HashMap<>();
 
     static {
         ALIASES.put("k", "kaydet");
@@ -130,55 +125,125 @@ final class TertapCommandRegistry {
         ALIASES.put("b", "bolum");
         ALIASES.put("?", "rehber");
 
-        USAGE.put("kelime", "kelime <sayı>");
-        USAGE.put("odak", "odak <dk>");
-        USAGE.put("tasi", "taşı [kitap] > <raf> veya taşı [kaynak] <hedef>");
-        USAGE.put("raf paylas", "raf paylaş (Raf) [tertap|txt|pdf|png|metin]");
-        USAGE.put("kitap paylas", "kitap paylaş [Kitap] [tertap|txt|pdf|png]");
-        USAGE.put("sayfa paylas", "sayfa paylaş (Sayfalar) [png|pdf|txt]");
-        USAGE.put("raf", "raf yeni <ad> veya raf sil <ad>");
-        USAGE.put("yeni", "yeni <ad>");
-        USAGE.put("ac", "aç <ad>");
-        USAGE.put("sil", "sil <ad>");
-        USAGE.put("boyut", "boyut <10-32>");
-        USAGE.put("punto", "boyut <10-32>");
-        USAGE.put("yazi", "yazı kitap/sade");
-        USAGE.put("font", "yazı kitap/sade");
-        USAGE.put("tireleme", "tireleme aç/kapat");
-        USAGE.put("esneklik", "esneklik aç/kapat");
-        USAGE.put("noktalama", "noktalama aç/kapat");
-        USAGE.put("ice", "içe aktar");
-        USAGE.put("disa", "dışa aktar [pdf/png [no]]");
-        USAGE.put("git", "git <sayfa no>");
-        USAGE.put("sayfa", "sayfa <no>/yeni/sil");
-        USAGE.put("bolum", "bölüm <ad>/yeni <ad>");
-        USAGE.put("bul", "bul <metin>");
-        USAGE.put("degistir", "değiştir <eski> > <yeni>");
-        USAGE.put("hizala", "hizala yaslı/sol/orta/sağ");
-        USAGE.put("isim", "isim <yeni ad>");
-        USAGE.put("ad", "isim <yeni ad>");
-        USAGE.put("yazar", "yazar <ad>");
-        USAGE.put("gonder", "gönder tertap/txt/pdf/png [no]");
-        USAGE.put("paylas", "gönder tertap/txt/pdf/png [no]");
+        ALIASES.put("sv", "kaydet");
+        ALIASES.put("p", "sayfa");
+        ALIASES.put("c", "bolum");
+        ALIASES.put("books", "kitaplar");
+        ALIASES.put("shelves", "raflar");
+        ALIASES.put("new", "yeni");
+        ALIASES.put("open", "ac");
+        ALIASES.put("delete", "sil");
+        ALIASES.put("rename", "isim");
+        ALIASES.put("title", "ad");
+        ALIASES.put("author", "yazar");
+        ALIASES.put("shelf", "raf");
+        ALIASES.put("move", "tasi");
+        ALIASES.put("page", "sayfa");
+        ALIASES.put("next", "sonraki");
+        ALIASES.put("prev", "onceki");
+        ALIASES.put("previous", "onceki");
+        ALIASES.put("chapter", "bolum");
+        ALIASES.put("find", "bul");
+        ALIASES.put("replace", "degistir");
+        ALIASES.put("colors", "renkler");
+        ALIASES.put("size", "boyut");
+        ALIASES.put("pt", "punto");
+        ALIASES.put("align", "hizala");
+        ALIASES.put("hyphen", "tireleme");
+        ALIASES.put("hyphenation", "tireleme");
+        ALIASES.put("flex", "esneklik");
+        ALIASES.put("punctuation", "noktalama");
+        ALIASES.put("punct", "noktalama");
+        ALIASES.put("language", "dil");
+        ALIASES.put("lang", "dil");
+        ALIASES.put("words", "kelime");
+        ALIASES.put("focus", "odak");
+        ALIASES.put("save", "kaydet");
+        ALIASES.put("send", "gonder");
+        ALIASES.put("share", "paylas");
+        ALIASES.put("import", "ice");
+        ALIASES.put("export", "disa");
+        ALIASES.put("guide", "kilavuz");
+        ALIASES.put("manual", "kilavuz");
+        ALIASES.put("pause", "duraklat");
+        ALIASES.put("close", "kapat");
+        ALIASES.put("finish", "bitir");
+        ALIASES.put("resume", "devam");
+        ALIASES.put("license", "lisans");
+        ALIASES.put("licenses", "lisans");
+        ALIASES.put("help", "rehber");
+        ALIASES.put("commands", "yardim");
+        ALIASES.put("info", "bilgi");
+        ALIASES.put("stats", "istatistik");
+        ALIASES.put("go", "git");
+
+        USAGE.put("kelime", R.string.usage_kelime);
+        USAGE.put("odak", R.string.usage_odak);
+        USAGE.put("tasi", R.string.usage_tasi);
+        USAGE.put("raf paylas", R.string.usage_raf_paylas);
+        USAGE.put("kitap paylas", R.string.usage_kitap_paylas);
+        USAGE.put("sayfa paylas", R.string.usage_sayfa_paylas);
+        USAGE.put("raf", R.string.usage_raf);
+        USAGE.put("yeni", R.string.usage_yeni);
+        USAGE.put("ac", R.string.usage_ac);
+        USAGE.put("sil", R.string.usage_sil);
+        USAGE.put("boyut", R.string.usage_boyut);
+        USAGE.put("punto", R.string.usage_boyut);
+        USAGE.put("yazi", R.string.usage_yazi);
+        USAGE.put("font", R.string.usage_yazi);
+        USAGE.put("tireleme", R.string.usage_tireleme);
+        USAGE.put("esneklik", R.string.usage_esneklik);
+        USAGE.put("noktalama", R.string.usage_noktalama);
+        USAGE.put("ice", R.string.usage_ice);
+        USAGE.put("disa", R.string.usage_disa);
+        USAGE.put("git", R.string.usage_git);
+        USAGE.put("sayfa", R.string.usage_sayfa);
+        USAGE.put("bolum", R.string.usage_bolum);
+        USAGE.put("bul", R.string.usage_bul);
+        USAGE.put("degistir", R.string.usage_degistir);
+        USAGE.put("hizala", R.string.usage_hizala);
+        USAGE.put("isim", R.string.usage_isim);
+        USAGE.put("ad", R.string.usage_isim);
+        USAGE.put("yazar", R.string.usage_yazar);
+        USAGE.put("gonder", R.string.usage_gonder);
+        USAGE.put("paylas", R.string.usage_gonder);
     }
 
     static boolean isKnownHead(String head) { return HEADS.contains(head); }
 
-    /** Exact syntax for [head] (`isim <yeni ad>`), or null when the command takes no parameters. */
-    static String usage(String head) { return USAGE.get(head); }
+    static String usageMessage(Context context, String head) {
+        Integer id = USAGE.get(head);
+        return context.getString(id == null ? R.string.usage_help : id);
+    }
 
-    /** Message shown for missing / invalid parameters, e.g. `kullanım: isim <yeni ad>`. */
-    static String usageMessage(String head) {
-        String u = USAGE.get(head);
-        return u == null ? "kullanım: rehber" : "kullanım: " + u;
+    // Only call for known keyword slots. Never translate a title, search query or replacement.
+    static String keyword(String token) {
+        String key = fold(token);
+        switch (key) {
+            case "new": return "yeni";
+            case "delete": return "sil";
+            case "confirm": return "onayla";
+            case "shelf": return "raf";
+            case "book": return "kitap";
+            case "plain": return "sade";
+            case "default": return "varsayilan";
+            case "text": return "metin";
+            case "on": return "ac";
+            case "off": return "kapat";
+            case "justify": return "yasli";
+            case "left": return "sol";
+            case "center": return "orta";
+            case "right": return "sag";
+            default: return key;
+        }
     }
 
     /** Splits a (quote-stripped) command line into head + argument, resolving exact-token aliases. */
     static Parsed parse(String clean) {
         String line = clean.trim();
-        String keyword = fold(line).replaceAll("\\s+", " ");
-        if (keyword.equals("yazi tipi") || keyword.equals("yazi tipleri") ||
-                keyword.equals("font") || keyword.equals("yazitipi"))
+        String normalized = fold(line).replaceAll("\\s+", " ");
+        if (normalized.equals("yazi tipi") || normalized.equals("yazi tipleri") ||
+                normalized.equals("font") || normalized.equals("yazitipi"))
             return new Parsed(line, "yazitipi", "");
         if (line.startsWith("/")) return new Parsed("/", "bul", line.substring(1).trim());
         String[] parts = line.split("\\s+|(?=>)", 2);
@@ -187,13 +252,23 @@ final class TertapCommandRegistry {
         String alias = ALIASES.get(head);
         if (alias != null) head = alias;
         String arg = parts.length == 2 ? parts[1].trim() : "";
+        if (head.equals("paylas")) {
+            String[] words = arg.split("\\s+", 3);
+            String kind = fold(words[0]);
+            if (kind.equals("all") && words.length >= 2 && fold(words[1]).equals("shelf"))
+                return new Parsed(typed, "raf paylas", words.length == 3 ? words[2] : "");
+            if (kind.equals("shelf") || kind.equals("book") || kind.equals("page") || kind.equals("pages")) {
+                String target = kind.equals("shelf") ? "raf" : kind.equals("book") ? "kitap" : "sayfa";
+                return new Parsed(typed, target + " paylas", arg.substring(words[0].length()).trim());
+            }
+        }
         if (head.equals("tum")) {
             String[] words = arg.split("\\s+", 3);
             if (words.length >= 2 && fold(words[0]).equals("raf") && fold(words[1]).equals("paylas"))
                 return new Parsed(typed, "raf paylas", words.length == 3 ? words[2] : "");
         } else if (head.equals("raf") || head.equals("kitap") || head.equals("sayfa")) {
             String[] words = arg.split("\\s+", 2);
-            if (fold(words[0]).equals("paylas"))
+            if (fold(words[0]).equals("paylas") || fold(words[0]).equals("share"))
                 return new Parsed(typed, head + " paylas", words.length == 2 ? words[1] : "");
         }
         Parsed plain = new Parsed(typed, head, arg);
@@ -203,7 +278,7 @@ final class TertapCommandRegistry {
         boolean move = head.equals("tasi");
         boolean explicit = move || head.equals("ac") || head.equals("yeni") || head.equals("sil");
         if (head.equals("raf")) {
-            String op = fold(arg.split("\\s+", 2)[0]);
+            String op = keyword(arg.split("\\s+", 2)[0]);
             if (op.equals("yeni") || op.equals("sil")) return plain;
         } else if (!explicit && isKnownHead(head)) {
             return plain;
@@ -226,7 +301,7 @@ final class TertapCommandRegistry {
             boolean shelf = head.equals("raf paylas");
             String value = arg.trim().replaceAll("\\s+", " ");
             int last = value.lastIndexOf(' ') + 1;
-            String suffix = fold(value.substring(last));
+            String suffix = keyword(value.substring(last));
             if (Arrays.asList("png", "pdf", "txt", "tertap", "metin").contains(suffix)) {
                 if ((!shelf && suffix.equals("metin")) || (pages && suffix.equals("tertap")))
                     throw new IllegalArgumentException();
@@ -242,107 +317,94 @@ final class TertapCommandRegistry {
 
     // --------------------------------------------------------------- directory
 
-    private static final List<Entry> ENTRIES;
-    private static final List<String> TIPS = Collections.unmodifiableList(Arrays.asList(
-        "Alt çubuğu yatay kaydırarak Komut~$ ile tuş takımı arasında geç.",
-        "İki parmakla yazıyı büyütüp küçültebilirsin.",
-        "Türkçe karakter olmadan da (yardim, bolum, gonder) komut yazabilirsin."));
+    private final List<Entry> entries;
+    private final List<String> tips;
 
-    static {
+    TertapCommandRegistry(Context context) {
+        Resources resources = context.getResources();
+        tips = Collections.unmodifiableList(Arrays.asList(context.getString(R.string.tip_swipe),
+            context.getString(R.string.tip_pinch), context.getString(R.string.tip_commands)));
         List<Entry> list = new ArrayList<>();
-        Category c = Category.KITAPLAR;
-        list.add(new Entry(c, "kitaplar", "Tüm kitapları listele", "kitaplar", true));
-        list.add(new Entry(c, "raflar", "Rafları listele", "raflar", true));
-        list.add(new Entry(c, "yeni (Ad)", "Diğer rafında kitap aç", "yeni ", true));
-        list.add(new Entry(c, "aç (Ad)", "Kitabı aç", "aç ", true));
-        list.add(new Entry(c, "sil (Ad)", "Kitabı onaydan sonra sil", "sil ", true));
-        list.add(new Entry(c, "isim (Yeni ad)", "Açık kitabı yeniden adlandır", "isim ", true));
-        list.add(new Entry(c, "yazar (Ad)", "Yazar adını belirle", "yazar ", true));
-        list.add(new Entry(c, "raf yeni (Ad)", "Raf oluştur", "raf yeni ", true));
-        list.add(new Entry(c, "raf sil (Ad)", "Rafı sil, kitapları Diğer'e taşı", "raf sil ", true));
-        list.add(new Entry(c, "(Raf)>", "Raftaki kitaplar - Romanlar>", "Romanlar>", false));
-        list.add(new Entry(c, "aç (Raf)>", "Raftaki kitapları listele", "aç ", false));
-        list.add(new Entry(c, "aç (Raf) > (Ad)", "Raftan kitap aç", "aç ", false));
-        list.add(new Entry(c, "(Raf) > (Ad)", "Kitap aç - Romanlar > Babacan", "Romanlar > ", false));
-        list.add(new Entry(c, "yeni (Raf) > (Ad)", "Rafta kitap oluştur", "yeni ", false));
-        list.add(new Entry(c, "sil (Raf) > (Ad)", "Raftaki kitabı onaydan sonra sil", "sil ", false));
-        list.add(new Entry(c, "taşı (Kitap) > (Raf)", "Kitabı taşı - taşı Babacan > Şiirler", "taşı ", false));
-        list.add(new Entry(c, "taşı > (Raf)", "Açık kitabı taşı", "taşı > ", true));
-        list.add(new Entry(c, "taşı", "Açık kitap için raf seç", "taşı", true));
-        list.add(new Entry(c, "taşı (Kitap)", "Adı verilen kitap için raf seç", "taşı ", false));
-
-        c = Category.SAYFA_BOLUM;
-        list.add(new Entry(c, "taşı (Hedef)", "Açık sayfayı taşı - GERİ ile geri al", "taşı ", true));
-        list.add(new Entry(c, "taşı (Kaynak) (Hedef)", "Belirtilen sayfayı taşı - ör. tasi 2 5", "taşı ", false));
-        list.add(new Entry(c, "sayfa", "Sayfa listesi", "sayfa", true));
-        list.add(new Entry(c, "sayfa (No)", "Sayfaya git", "sayfa ", true));
-        list.add(new Entry(c, "sayfa yeni", "Yeni sayfa ekle ve git", "sayfa yeni", true));
-        list.add(new Entry(c, "sayfa sil", "Bu sayfayı sil", "sayfa sil", true));
-        list.add(new Entry(c, "sonraki", "Sonraki sayfa", "sonraki", true));
-        list.add(new Entry(c, "önceki", "Önceki sayfa", "önceki", true));
-        list.add(new Entry(c, "bölüm", "Bölüm listesi", "bölüm", true));
-        list.add(new Entry(c, "bölüm (Ad)", "Bölüme atla", "bölüm ", true));
-        list.add(new Entry(c, "bölüm yeni (Ad)", "Bu sayfaya # başlık ekle", "bölüm yeni ", true));
-        list.add(new Entry(c, "/(Metin)", "Hızlı ara (bul kısayolu) - ör. /yağmur", "/", false));
-        list.add(new Entry(c, "bul (Metin)", "Kitapta ara - tekrar bul: sonraki", "bul ", true));
-        list.add(new Entry(c, "değiştir (Eski) > (Yeni)", "Tümünü değiştir", "değiştir ", true));
-
-        c = Category.GORUNUM;
-        list.add(new Entry(c, "renkler", "Renk ayarlarını aç", "renkler", true));
-        list.add(new Entry(c, "yazı tipi", "Yazı tipini önizle ve seç", "yazı tipi", true));
-        list.add(new Entry(c, "yazı kitap", "Kitap yazı tipi (Roboto Serif)", "yazı kitap", true));
-        list.add(new Entry(c, "yazı sade", "Sade terminal yazı tipi", "yazı sade", true));
-        list.add(new Entry(c, "boyut (10-32)", "Yazı boyutu (ör. boyut 16)", "boyut ", true));
-        list.add(new Entry(c, "hizala yaslı/sol/orta/sağ", "Paragraf hizalaması", "hizala ", true));
-        list.add(new Entry(c, "tireleme aç/kapat", "Türkçe tireleme", "tireleme ", true));
-        list.add(new Entry(c, "esneklik aç/kapat", "Harf esnekliği", "esneklik ", true));
-        list.add(new Entry(c, "noktalama aç/kapat", "Otomatik Türkçe noktalama", "noktalama ", true));
-
-        c = Category.DOSYA_OTURUM;
-        list.add(new Entry(c, "kelime (Sayı)", "Kelime hedefi koyar - kapat: kelime 0", "kelime ", true));
-        list.add(new Entry(c, "odak (Dk)", "Odak geri sayımı başlatır (dk) - kapat: odak 0", "odak ", true));
-        list.add(new Entry(c, "kaydet", "Hemen kaydet", "kaydet", true));
-        list.add(new Entry(c, "gönder tertap", "Paylaş (.tertap)", "gönder tertap", true));
-        list.add(new Entry(c, "gönder txt", "Paylaş (düz metin .txt)", "gönder txt", true));
-        list.add(new Entry(c, "gönder pdf", "Kitabı A5 PDF paylaş", "gönder pdf", true));
-        list.add(new Entry(c, "gönder png [no]", "300 DPI A5 sayfa PNG paylaş", "gönder png", true));
-        list.add(new Entry(c, "içe aktar", "Dosyadan .tertap kitabı al", "içe aktar", true));
-        list.add(new Entry(c, "dışa aktar", "Kitabı cihaza .tertap olarak kaydet", "dışa aktar", true));
-        list.add(new Entry(c, "dışa aktar pdf", "Kitabı A5 PDF kaydet", "dışa aktar pdf", true));
-        list.add(new Entry(c, "dışa aktar png [no]", "300 DPI A5 sayfa PNG kaydet", "dışa aktar png", true));
-        list.add(new Entry(c, "kılavuz", "Tanıtım kitabını aç", "kılavuz", true));
-        list.add(new Entry(c, "duraklat", "Oturumu duraklat, masaya dön", "duraklat", true));
-        list.add(new Entry(c, "bitir", "Kitabı tamamlandı işaretle", "bitir", true));
-        list.add(new Entry(c, "devam", "Tamamlanan kitabı düzenlemeye aç", "devam", true));
-        list.add(new Entry(c, "lisans", "Lisanslar ve kaynak kodu", "lisans", true));
-        list.add(new Entry(c, "rehber", "Bu dizini aç (yardım)", "rehber", true));
-
-        c = Category.PAYLASIM;
-        list.add(new Entry(c, "raf paylaş", "Rafı ZIP olarak gönder - raf paylaş 1 pdf", "raf paylaş ", true));
-        list.add(new Entry(c, "tüm raf paylaş", "Kitap adlarını gönder - tüm raf paylaş Diğer metin", "tüm raf paylaş ", true));
-        list.add(new Entry(c, "kitap paylaş", "Kitabı gönder - kitap paylaş 2 txt", "kitap paylaş ", true));
-        list.add(new Entry(c, "sayfa paylaş", "Seçili sayfaları gönder - sayfa paylaş 1,3-5 png", "sayfa paylaş ", true));
-        list.add(new Entry(c, "bilgi", "Raf veya kitap bilgisi - bilgi kitap 1", "bilgi ", true));
-        list.add(new Entry(c, "taşı (Kitap) (Raf)", "Kitabı rafa taşı - taşı kitap 1 raf 2", "taşı ", true));
-
-        c = Category.KISAYOLLAR;
-        list.add(new Entry(c, "k", "kaydet", "k", false));
-        list.add(new Entry(c, "s (No)", "sayfa (No)", "s ", false));
-        list.add(new Entry(c, "b (Ad)", "bölüm (Ad)", "b ", false));
-        list.add(new Entry(c, "?", "rehber", "?", false));
-        ENTRIES = Collections.unmodifiableList(list);
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_books), true));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_shelves), true));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_new), true));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_open), true));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_delete), true));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_rename), true));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_author), true));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_shelf_new), true));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_shelf_delete), true));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_shelf_list), false));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_open_shelf), false));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_open_shelf_book), false));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_shelf_book), false));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_new_on_shelf), false));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_delete_on_shelf), false));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_move_to), false));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_move_current), true));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_move), true));
+        list.add(new Entry(Category.KITAPLAR, resources.getStringArray(R.array.cmd_move_named), false));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_move_page), true));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_move_between), false));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_page_list), true));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_page), true));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_page_new), true));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_page_delete), true));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_next), true));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_prev), true));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_chapters), true));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_chapter), true));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_chapter_new), true));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_quick_find), false));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_find), true));
+        list.add(new Entry(Category.SAYFA_BOLUM, resources.getStringArray(R.array.cmd_replace), true));
+        list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_colors), true));
+        list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_font), true));
+        list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_font_book), true));
+        list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_font_plain), true));
+        list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_size), true));
+        list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_align), true));
+        list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_hyphen), true));
+        list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_flex), true));
+        list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_punctuation), true));
+        list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_language), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_words), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_focus), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_save), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_send_tertap), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_send_txt), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_send_pdf), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_send_png), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_import), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_export), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_export_pdf), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_export_png), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_guide), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_pause), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_finish), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_resume), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_license), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_help), true));
+        list.add(new Entry(Category.PAYLASIM, resources.getStringArray(R.array.cmd_share_shelf), true));
+        list.add(new Entry(Category.PAYLASIM, resources.getStringArray(R.array.cmd_share_all), true));
+        list.add(new Entry(Category.PAYLASIM, resources.getStringArray(R.array.cmd_share_book), true));
+        list.add(new Entry(Category.PAYLASIM, resources.getStringArray(R.array.cmd_share_pages), true));
+        list.add(new Entry(Category.PAYLASIM, resources.getStringArray(R.array.cmd_info), true));
+        list.add(new Entry(Category.PAYLASIM, resources.getStringArray(R.array.cmd_move_pair), true));
+        list.add(new Entry(Category.KISAYOLLAR, resources.getStringArray(R.array.cmd_sv), false));
+        list.add(new Entry(Category.KISAYOLLAR, resources.getStringArray(R.array.cmd_p), false));
+        list.add(new Entry(Category.KISAYOLLAR, resources.getStringArray(R.array.cmd_c), false));
+        list.add(new Entry(Category.KISAYOLLAR, resources.getStringArray(R.array.cmd_help_shortcut), false));
+        entries = Collections.unmodifiableList(list);
     }
 
-    static List<Entry> entries() { return ENTRIES; }
-
-    static List<String> tips() { return TIPS; }
-
-    /** Categories that actually contain entries, in display order. */
+    List<Entry> entries() { return entries; }
+    List<String> tips() { return tips; }
     static List<Category> categories() { return Arrays.asList(Category.values()); }
 
-    static List<Entry> entriesOf(Category category) {
+    List<Entry> entriesOf(Category category) {
         List<Entry> out = new ArrayList<>();
-        for (Entry e : ENTRIES) if (e.category == category) out.add(e);
+        for (Entry e : entries) if (e.category == category) out.add(e);
         return out;
     }
 
@@ -359,7 +421,7 @@ final class TertapCommandRegistry {
      * Live suggestions for the text typed so far: folded prefix matches first, then substring
      * matches, at most [max]; entries that already equal the typed text are skipped.
      */
-    static List<Entry> suggest(String input, int max) {
+    List<Entry> suggest(String input, int max) {
         List<Entry> out = new ArrayList<>();
         if (input == null) return out;
         String q = fold(input).replaceAll("\\s+", " ");
@@ -369,7 +431,7 @@ final class TertapCommandRegistry {
         if (q.isEmpty()) return out;
         Set<String> seen = new LinkedHashSet<>();
         for (int pass = 0; pass < 2 && out.size() < max; pass++) {
-            for (Entry e : ENTRIES) {
+            for (Entry e : entries) {
                 if (!e.suggestable || out.size() >= max) continue;
                 String key = fold(e.display);
                 boolean hit = pass == 0 ? key.startsWith(q) : (!key.startsWith(q) && key.contains(q));

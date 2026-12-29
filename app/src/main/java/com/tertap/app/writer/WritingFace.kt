@@ -1,5 +1,6 @@
 package com.tertap.app.writer
 
+import com.tertap.app.R
 import android.content.Context
 import android.graphics.Typeface
 import com.tertap.core.document.RunStyle
@@ -7,14 +8,16 @@ import com.tertap.core.typography.TertapTypography
 
 /** Local book typeface, independent of document format and legacy terminal mode. */
 enum class WritingFace(
-    val title: String, val description: String, private val file: String,
+    @get:androidx.annotation.StringRes val title: Int,
+    @get:androidx.annotation.StringRes val description: Int,
+    private val file: String,
     val fallback: Typeface, private val opticalRange: ClosedFloatingPointRange<Float>? = null,
 ) {
-    DEFAULT("Varsayılan", "Roboto Serif - Tertap kitap yazısı", "", Typeface.SERIF),
-    LITERATA("Literata", "Kitap serifi - uzun metinler için", "Literata", Typeface.SERIF, 7f..72f),
-    SOURCE("Source Serif 4", "Klasik serif - roman ve öykü için", "SourceSerif4", Typeface.SERIF, 8f..60f),
-    INTER("Inter", "Sade ve tırnaksız - kısa notlar için", "Inter", Typeface.SANS_SERIF, 14f..32f),
-    MONO("JetBrains Mono", "Sabit genişlik - daktilo görünümü", "JetBrainsMono", Typeface.MONOSPACE);
+    DEFAULT(R.string.face_default, R.string.face_default_description, "", Typeface.SERIF),
+    LITERATA(R.string.face_literata, R.string.face_literata_description, "Literata", Typeface.SERIF, 7f..72f),
+    SOURCE(R.string.face_source, R.string.face_source_description, "SourceSerif4", Typeface.SERIF, 8f..60f),
+    INTER(R.string.face_inter, R.string.face_inter_description, "Inter", Typeface.SANS_SERIF, 14f..32f),
+    MONO(R.string.face_mono, R.string.face_mono_description, "JetBrainsMono", Typeface.MONOSPACE);
 
     fun asset(style: RunStyle): String = if (this == DEFAULT) TertapTypography.assetPath(style)
         else "fonts/" + file + (if (style.italic) "-Italic" else "") + ".ttf"

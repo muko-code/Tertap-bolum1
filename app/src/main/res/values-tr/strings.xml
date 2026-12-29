@@ -1,0 +1,689 @@
+<resources>
+    <string name="key_previous">&lt; ÖNC</string>
+    <string name="key_next">SONR &gt;</string>
+    <string name="key_page">+SYF</string>
+    <string name="key_chapter"># BLM</string>
+    <string name="key_subheading">##</string>
+    <string name="key_indent">TAB</string>
+    <string name="key_undo">GERİ</string>
+    <string name="key_redo">İLERİ</string>
+    <string name="key_jump">GİT</string>
+    <string name="guide_path">~/rehber</string>
+    <string name="esc">[ESC]</string>
+    <string name="close">Kapat</string>
+    <string name="filter">filtre...</string>
+    <string name="no_matches">eşleşme yok</string>
+    <string name="tip_ids"># Çekmecedeki raf 1 ve kitap 1 kimliklerini doğrudan komutlarda kullanabilirsin.</string>
+    <string name="tip_swipe"># Alt çubuğu yatay kaydırarak Komut~$ ile tuş takımı arasında geç.</string>
+    <string name="tip_pinch"># İki parmakla yazıyı büyütüp küçültebilirsin.</string>
+    <string name="tip_commands"># Türkçe karakter olmadan da (yardim, bolum, gonder) komut yazabilirsin.</string>
+    <string name="command_hint">Rehber için rehber yaz...</string>
+    <string name="align_left">Hizalama, Sola yaslı</string>
+    <string name="align_center">Hizalama, Ortalanmış</string>
+    <string name="align_right">Hizalama, Sağa yaslı</string>
+    <string name="align_justify">Hizalama, İki yana yaslı</string>
+    <string name="command_line">Komut satırı</string>
+    <string name="history_back">Önceki komut</string>
+    <string name="history_next">Sonraki komut</string>
+    <string name="insert_separator">Büyüktür işareti ekle</string>
+    <string name="app_name">Tertap</string>
+    <string name="application_name">@string/app_name</string>
+    <string name="action_open_settings">Yazma ayarları</string>
+    <string name="action_new_shelf">Yeni raf</string>
+    <string name="action_new_shelf_book">Yeni kitap</string>
+    <string name="keyboard">KLAVYE</string>
+    <string name="new_book">YENİ KİTAP</string>
+    <string name="other">Diğer</string>
+    <string name="recovered">%1$d kitap yedekten (.bak) kurtarıldı.</string>
+    <string name="unreadable">%1$d kitap okunamadı. Dosyalar korundu.</string>
+    <string name="library_title">~/tertap - Kitaplık</string>
+    <string name="create_book">+ YENİ KİTAP</string>
+    <string name="import_book">+ İÇE AKTAR (.tertap)</string>
+    <string name="drawer_chapter">"|- %1$s  s.%2$d"</string>
+    <string name="first_book">İlk kitabınızı oluşturun.</string>
+    <string name="shelf_number">raf %1$d</string>
+    <string name="collapse_chapters">%1$d bölümü kapat</string>
+    <string name="show_chapters">%1$d bölümü göster</string>
+    <string name="edit_author">Künye düzenle (Ad/Yazar)</string>
+    <string name="resume">Devam et</string>
+    <string name="finish">Bitir</string>
+    <string name="share_document">Paylaş (.tertap)</string>
+    <string name="export_document">Dışa aktar (.tertap)</string>
+    <string name="delete">Sil</string>
+    <string name="confirm_title">%1$s silinsin mi?</string>
+    <string name="delete_failed">Silinemedi</string>
+    <string name="shelf_name">Raf adı</string>
+    <string name="save">Kaydet</string>
+    <string name="cancel">İptal</string>
+    <string name="finish_details">Kitabı Bitir (Künye)</string>
+    <string name="edit_details">Künye düzenle</string>
+    <string name="book_title">Kitap Adı</string>
+    <string name="author_name">Yazar Adı</string>
+    <string name="title_required">Kitap adı gerekli</string>
+    <string name="panel_close">TAM KAPAT</string>
+    <string name="panel_back">&lt;- GERİ</string>
+    <string name="panel_info">BİLGİ</string>
+    <string name="panel_share">PAYLAŞ</string>
+    <string name="panel_rename">YENİDEN ADLANDIR</string>
+    <string name="panel_move">TAŞI</string>
+    <string name="panel_delete">SİL</string>
+    <string name="share_book">KİTABI PAYLAŞ</string>
+    <string name="share_zip">TÜM RAFI PAYLAŞ (.ZIP)</string>
+    <string name="share_pages">SAYFALARI PAYLAŞ</string>
+    <string name="share_titles">İSİMLERİ METİN PAYLAŞ</string>
+    <string name="empty_shelf">Bu rafta paylaşılacak kitap yok</string>
+    <string name="choose_format">FORMAT SEÇ</string>
+    <string name="entered">Girilen: %1$s / %2$d</string>
+    <string name="keypad_add">EKLE</string>
+    <string name="remove_page">%1$d. sayfayı çıkar</string>
+    <string name="send_count">GÖNDER (%1$d)</string>
+    <string name="progress_share">Hazırlanıyor... (%1$d/%2$d)</string>
+    <string name="prepare_error">Paylaşım hazırlanamadı.</string>
+    <string name="share_shelf">Rafı paylaş</string>
+    <string name="share_one">Kitabı paylaş</string>
+    <string name="share_error">Paylaşım açılamadı.</string>
+    <string name="info">Bilgi</string>
+    <string name="shelf">Raf</string>
+    <string name="identity">Kimlik</string>
+    <string name="book_count">Kitap sayısı</string>
+    <string name="book">Kitap</string>
+    <string name="book_number">kitap %1$d</string>
+    <string name="author">Yazar</string>
+    <string name="status">Durum</string>
+    <string name="active">Aktif</string>
+    <string name="completed">Tamamlandı</string>
+    <string name="pages">Sayfa</string>
+    <string name="words">Kelime</string>
+    <string name="created">Oluşturulma</string>
+    <string name="updated">Güncelleme</string>
+    <string name="book_id">Kitap ID</string>
+    <string name="unknown">Bilinmiyor</string>
+    <string name="timestamp">dd.MM.yyyy HH:mm</string>
+    <string name="rename">Yeniden adlandır</string>
+    <string name="new_name">Yeni ad</string>
+    <string name="panel_save">KAYDET</string>
+    <string name="invalid_name">Geçerli bir ad girin.</string>
+    <string name="name_taken">Raf adı kullanılıyor.</string>
+    <string name="save_error">Kaydedilemedi.</string>
+    <string name="move">Taşı</string>
+    <string name="assigned">Raf - %1$s</string>
+    <string name="delete_shelf">%1$s rafı silinsin mi? Kitaplar Diğer rafına aktarılacak.</string>
+    <string name="delete_book">%1$s kitabı silinsin mi?</string>
+    <string name="panel_delete_error">Silinemedi.</string>
+    <string name="panel_cancel">VAZGEÇ</string>
+    <string name="colors">Renkler</string>
+    <string name="preset_default">VARSAYILAN</string>
+    <string name="preset_light">BEYAZ</string>
+    <string name="ok">Tamam</string>
+    <string name="page_background">Sayfa arka planı</string>
+    <string name="page_text">Sayfa yazısı</string>
+    <string name="menu_color">Menü rengi</string>
+    <string name="toolbar_color">Klavye üstü bar rengi</string>
+    <string name="menu_text">Bar ve menü yazıları</string>
+    <string name="accent_color">Vurgu ve ayraç rengi</string>
+    <string name="font">Yazı tipi</string>
+    <string name="selected">"[SECILI] "</string>
+    <string name="face_default">Varsayılan</string>
+    <string name="face_literata">Literata</string>
+    <string name="face_source">Source Serif 4</string>
+    <string name="face_inter">Inter</string>
+    <string name="face_mono">JetBrains Mono</string>
+    <string name="copy">Kopyala</string>
+    <string name="cut">Kes</string>
+    <string name="paste">Yapıştır</string>
+    <string name="select_all">Tümünü Seç</string>
+    <string name="page_file">sayfa-%1$s.png</string>
+    <string name="selected_suffix">-sayfalar</string>
+    <string name="share_folder_error">Paylaşım klasörü oluşturulamadı</string>
+    <string name="typing">Yazılıyor</string>
+    <string name="saved">Kaydedildi</string>
+    <string name="missing_book">Kitap bulunamadı</string>
+    <string name="no_saver">dosya kaydedici açılamadı</string>
+    <string name="no_picker">Dosya seçici açılamadı</string>
+    <string name="open_first">Önce kitap açın</string>
+    <string name="share_tertap">Tertap belgesini paylaş</string>
+    <string name="share_plain">Metin olarak paylaş</string>
+    <string name="failed_share">Paylaşılamadı</string>
+    <string name="pdf_preparing">pdf hazırlanıyor...</string>
+    <string name="pdf_ready">pdf hazır (%1$d sayfa)</string>
+    <string name="pdf_share">A5 PDF paylaş</string>
+    <string name="pdf_error">pdf hazırlanamadı</string>
+    <string name="pdf_save_error">pdf kaydedilemedi</string>
+    <string name="png_preparing">png hazırlanıyor...</string>
+    <string name="png_ready">png hazır (sayfa %1$d)</string>
+    <string name="png_share">A5 PNG paylaş</string>
+    <string name="png_error">png hazırlanamadı</string>
+    <string name="png_save_error">png kaydedilemedi</string>
+    <string name="page_missing">sayfa bulunamadı: %1$d</string>
+    <string name="failed_share_short">paylaşılamadı</string>
+    <string name="export_failed">Dışa aktarılamadı</string>
+    <string name="focus_finished">Odak süresi doldu</string>
+    <string name="idle_status">~/tertap - Komutlar için tuşları sağa kaydırın</string>
+    <string name="page_status">" - Sayfa %1$d/%2$d"</string>
+    <string name="word_count">%1$d kelime</string>
+    <string name="completed_status">" - Tamamlandı - düzenlemek için \"devam\""</string>
+    <string name="delete_page">Bu sayfa silinsin mi?</string>
+    <string name="punctuation_on">noktalama açık</string>
+    <string name="punctuation_off">noktalama kapalı</string>
+    <string name="locked">Düzenlemek için \'devam\' yaz</string>
+    <string name="go_page">Sayfaya Git</string>
+    <string name="page_range">Sayfa (1-%1$d)</string>
+    <string name="go">Git</string>
+    <string name="invalid_page">Geçersiz sayfa</string>
+    <string name="hyphenation">Türkçe tireleme</string>
+    <string name="flex">Harf esnekliği</string>
+    <string name="default_author">Varsayılan yazar adı</string>
+    <string name="last_key">14. Tuş</string>
+    <string name="scene_option">"---  Sahne ayracı"</string>
+    <string name="jump_option">"GİT  Sayfaya git"</string>
+    <string name="command_option">"&gt;_  Komut kutusu"</string>
+    <string name="licenses">Lisanslar ve kaynak kodu</string>
+    <string name="privacy">Gizlilik politikası</string>
+    <string name="privacy_error">Gizlilik politikası okunamadı.</string>
+    <string name="web_policy">Web\'de aç: https://muko-code.github.io/Tertap-bolum1/</string>
+    <string name="no_browser">Tarayıcı açılamadı.</string>
+    <string name="read_error">%1$s okunamadı</string>
+    <string name="stats_author">Yazar - %1$s</string>
+    <string name="stats_active">Etkin</string>
+    <string name="stats_pages">%1$d sayfa - %2$d kelime</string>
+    <string name="stats_chars">%1$d karakter</string>
+    <string name="stats_novel">Yaklaşık %1$d roman sayfası</string>
+    <string name="stats_date">Son kayıt %1$s</string>
+    <string name="books">Kitaplar</string>
+    <string name="no_books">Kayıtlı kitap yok.</string>
+    <string name="create_hint">Yeni kitap için: yeni &lt;ad&gt;</string>
+    <string name="shelf_hint">Yeni kitap için: yeni %1$s &gt; &lt;ad&gt;</string>
+    <string name="page_count">Sayfalar (%1$d)</string>
+    <string name="page_label">Sayfa %1$d</string>
+    <string name="chapters">Bölümler</string>
+    <string name="no_chapters">Bu kitapta henüz # BLM başlığı yok.</string>
+    <string name="chapter_count">Bölümler (%1$d)</string>
+    <string name="chapter_label">"# %1$s  s.%2$d"</string>
+    <string name="untitled">(Adsız bölüm)</string>
+    <string name="unknown_command">Bilinmeyen komut: %1$s - rehber yazın</string>
+    <string name="shelf_required">Raf adı gerekli</string>
+    <string name="one_separator">Tek bir &gt; kullanın</string>
+    <string name="colors_usage">kullanım: renkler [varsayılan]</string>
+    <string name="shelves_usage">kullanım: raflar</string>
+    <string name="shelf_new_usage">kullanım: yeni &lt;raf&gt; &gt; &lt;ad&gt;</string>
+    <string name="shelves">Raflar</string>
+    <string name="shelf_help">Rafta kitap açmak için: yeni &lt;raf&gt; &gt; &lt;ad&gt;</string>
+    <string name="create_failed">Kitap oluşturulamadı</string>
+    <string name="book_missing">Kitap bulunamadı: %1$s</string>
+    <string name="no_completed">Tamamlanmış kitap yok</string>
+    <string name="out_of_range">Sayfa aralık dışında</string>
+    <string name="chapter_missing">Bölüm bulunamadı: %1$s</string>
+    <string name="shelf_missing">%1$s rafı bulunamadı - önce \'raf yeni %1$s\' yazın</string>
+    <string name="duplicate_books">Aynı adlı kitaplar: %1$s - önce aç &lt;raf&gt; &gt; %2$s ile açın</string>
+    <string name="duplicate_on_shelf">Aynı adlı kitaplar: %1$s - raf listesinden seçip birinin adını değiştirin</string>
+    <string name="shelf_not_found">Raf bulunamadı: %1$s</string>
+    <string name="page_limit">Geçersiz sayfa - 1-%1$d</string>
+    <string name="sharing_busy">Paylaşım hazırlanıyor</string>
+    <string name="share_ready">Paylaşım hazır</string>
+    <string name="share_failed">Paylaşım hazırlanamadı</string>
+    <string name="share">Paylaş</string>
+    <string name="share_not_open">Paylaşım açılamadı</string>
+    <string name="separate_shelf">Kitap ve rafı &gt; ile ayırın</string>
+    <string name="choose_shelf">Hangi rafa?</string>
+    <string name="forbidden_shelf">Raf adında / veya &gt; kullanılamaz</string>
+    <string name="reserved_shelf">Diğer adı varsayılan rafa ayrılmıştır</string>
+    <string name="shelf_exists">Raf zaten var</string>
+    <string name="shelf_created">Raf oluşturuldu - %1$s</string>
+    <string name="fixed_shelf">Diğer rafı silinemez</string>
+    <string name="shelf_deleted">Raf silindi - Kitaplar Diğer rafında</string>
+    <string name="first_page">İlk sayfadasın</string>
+    <string name="last_page">Son sayfadasın</string>
+    <string name="chapter_added">Bölüm eklendi: %1$s</string>
+    <string name="not_found">Bulunamadı: %1$s</string>
+    <string name="find_again">bul \"%1$s\" - sayfa %2$d - tekrar için: bul</string>
+    <string name="no_replacements">Eşleşme yok: %1$s</string>
+    <string name="replacements">%1$d değişiklik - \"%2$s\" -&gt; \"%3$s\"</string>
+    <string name="delete_again">sil %1$s onayla</string>
+    <string name="delete_again_shelf">sil %1$s &gt; %2$s onayla</string>
+    <string name="confirm_command">Onay için: %1$s</string>
+    <string name="delete_unsaved">Kaydedilemedi, silinmedi</string>
+    <string name="cannot_delete">Silinemedi: %1$s</string>
+    <string name="deleted">Silindi: %1$s</string>
+    <string name="output_format">Çıktı: .%1$s</string>
+    <string name="language">Dil</string>
+    <string name="help_keyword">rehber</string>
+    <string name="system_language">Sistem</string>
+    <string name="turkish">Türkçe</string>
+    <string name="english">English</string>
+    <string name="mode_book">"kitap  (Roboto Serif)"</string>
+    <string name="mode_terminal">"terminal  (Monospace)"</string>
+    <string name="saving">Kaydediliyor</string>
+    <string name="save_failed">Kayıt hatası</string>
+    <string name="storage_error">Kaydedilemedi. Depolama alanını kontrol edin.</string>
+    <string name="enter_page">Sayfa numarası girin</string>
+    <string name="duplicate_page">Zaten eklendi</string>
+    <string name="intro_title">Tertap Rehberi</string>
+    <string name="key_dash">-</string>
+    <string name="key_quote">\"</string>
+    <string name="key_apostrophe">\'</string>
+    <string name="key_ellipsis">...</string>
+    <string name="key_align"></string>
+    <string name="key_divider">---</string>
+    <string name="key_command">&gt;_</string>
+    <string name="face_default_description">Roboto Serif - Tertap kitap yazısı</string>
+    <string name="face_literata_description">Kitap serifi - uzun metinler için</string>
+    <string name="face_source_description">Klasik serif - roman ve öykü için</string>
+    <string name="face_inter_description">Sade ve tırnaksız - kısa notlar için</string>
+    <string name="face_mono_description">Sabit genişlik - daktilo görünümü</string>
+    <string name="category_kitaplar">KİTAPLAR</string>
+    <string name="category_sayfa_bolum">SAYFA &amp; BÖLÜM</string>
+    <string name="category_gorunum">GÖRÜNÜM</string>
+    <string name="category_dosya_oturum">DOSYA &amp; OTURUM</string>
+    <string name="category_paylasim">PAYLAŞIM</string>
+    <string name="category_kisayollar">KISAYOLLAR</string>
+    <string name="usage_kelime">kullanım: kelime &lt;sayı&gt;</string>
+    <string name="usage_odak">kullanım: odak &lt;dk&gt;</string>
+    <string name="usage_tasi">kullanım: taşı [kitap] &gt; &lt;raf&gt; veya taşı [kaynak] &lt;hedef&gt;</string>
+    <string name="usage_raf_paylas">kullanım: raf paylaş (Raf) [tertap|txt|pdf|png|metin]</string>
+    <string name="usage_kitap_paylas">kullanım: kitap paylaş [Kitap] [tertap|txt|pdf|png]</string>
+    <string name="usage_sayfa_paylas">kullanım: sayfa paylaş (Sayfalar) [png|pdf|txt]</string>
+    <string name="usage_raf">kullanım: raf yeni &lt;ad&gt; veya raf sil &lt;ad&gt;</string>
+    <string name="usage_yeni">kullanım: yeni &lt;ad&gt;</string>
+    <string name="usage_ac">kullanım: aç &lt;ad&gt;</string>
+    <string name="usage_sil">kullanım: sil &lt;ad&gt;</string>
+    <string name="usage_boyut">kullanım: boyut &lt;10-32&gt;</string>
+    <string name="usage_yazi">kullanım: yazı kitap/sade</string>
+    <string name="usage_tireleme">kullanım: tireleme aç/kapat</string>
+    <string name="usage_esneklik">kullanım: esneklik aç/kapat</string>
+    <string name="usage_noktalama">kullanım: noktalama aç/kapat</string>
+    <string name="usage_ice">kullanım: içe aktar</string>
+    <string name="usage_disa">kullanım: dışa aktar [pdf/png [no]]</string>
+    <string name="usage_git">kullanım: git &lt;sayfa no&gt;</string>
+    <string name="usage_sayfa">kullanım: sayfa &lt;no&gt;/yeni/sil</string>
+    <string name="usage_bolum">kullanım: bölüm &lt;ad&gt;/yeni &lt;ad&gt;</string>
+    <string name="usage_bul">kullanım: bul &lt;metin&gt;</string>
+    <string name="usage_degistir">kullanım: değiştir &lt;eski&gt; &gt; &lt;yeni&gt;</string>
+    <string name="usage_hizala">kullanım: hizala yaslı/sol/orta/sağ</string>
+    <string name="usage_isim">kullanım: isim &lt;yeni ad&gt;</string>
+    <string name="usage_yazar">kullanım: yazar &lt;ad&gt;</string>
+    <string name="usage_gonder">kullanım: gönder tertap/txt/pdf/png [no]</string>
+    <string name="usage_help">kullanım: rehber</string>
+    <plurals name="book_pages">
+        <item quantity="one">kitap %1$d - %2$d sayfa</item>
+        <item quantity="other">kitap %1$d - %2$d sayfa</item>
+    </plurals>
+
+    <!-- Intro book: the first item of each page is its chapter title. -->
+    <string-array name="intro_welcome">
+        <item>Tertap\'a Hoş Geldin</item>
+        <item>Bu kitap senin deneme alanın. Bir cümleyi değiştir, bir satır ekle. Yazmayı bıraktığında Tertap kendiliğinden kaydeder. Alttaki şeritte Kaydedildi yazısını görebilirsin.</item>
+        <item>Her sayfa istediğin kadar uzayan bir kart. +SYF yeni kart açar. &lt; ÖNC ve SONR &gt; ile kartlar arasında dolaşabilirsin.</item>
+        <item>İki parmağını açıp kapatarak yazıyı büyüt ya da küçült. Sözcükler ekrana yeniden yerleşir. Tertap\'ın yerleşik Türkçe heceleme motoru satır sonundaki sözcükleri TDK kurallarına göre otomatik ayırır. Kitabın metni değişmez.</item>
+        <item>İstasyonun karşısındaki küçük kırtasiyenin kepenkleri henüz açılmamıştı. Çantamdan çıkardığım defterin arasına sıkıştırdığım bileti görünce, yolculuğumuz boyunca karşılaşabileceğimiz insanları düşündüm. Belki bütün hikayeyi pencereden dışarıya bakan o sessiz yolcunun gözlerinden anlatabilirdim. Tren yaklaşırken defterimi dizlerimin üzerine yerleştirdim ve ilk cümleyi yazdım.</item>
+    </string-array>
+    <string-array name="intro_keys">
+        <item>Tuşlar ve Biçimlendirme</item>
+        <item>İki sırada yedişer tuş var. # BLM yeni bir kartta ortalı bölüm başlığı açar. ## bulunduğun paragrafı alt başlığa çevirir. Yeniden dokunursan gövde metnine döner.</item>
+        <item>Hizalama tuşuyla iki yana yaslı, sol, orta ve sağ hizalamalar arasında gez. Klavyede Enter yeni paragrafı yine iki yana yaslı başlatır. TAB yalnızca ilk satırı içeriden başlatır.</item>
+        <item>- ile konuşma aç. Bir sözü seçip \" tuşuna basarak tırnak içine al. Kesme işareti \' ve üç nokta ... hemen yanında. GERİ ve İLERİ son değişiklikleri geri alır ve yineler.</item>
+        <item>--- bir sahne ayracı ekleyip seni alt satıra geçirir. Sol çekmecedeki dişliden bu tuşu GİT veya &gt;_ ile değiştirebilirsin.</item>
+    </string-array>
+    <string-array name="intro_commands">
+        <item>Komut Merkezi</item>
+        <item>Alt tuş barını sağa kaydır. Komutu yazıp klavyeden gönder. Komutlar kitaba eklenmez.</item>
+        <item>duraklat kitabı kapatır. bitir künyeyi onaylatır ve kitabı kilitler. devam düzenlemeye açar.</item>
+        <item>sayfa ile kart seç. sayfa 2 ikinci karta gider. sayfa sil onay ister. bölüm yeni Dönüş başlık ekler. bölüm Dönüş o bölüme gider.</item>
+        <item>punto 18 yazıyı büyütür. tireleme aç ve tireleme kapat satır sonlarını ayarlar.</item>
+        <item>ad Kayıp Bilet ve yazar Deniz Kaya ile künyeyi değiştir.</item>
+        <item>kitap yeni Gece Notları ile Diğer rafında bir kitap aç. raf yeni Romanlar ile raf oluştur. taşı Romanlar/ açık kitabı, taşı diğer/ kitap Gece Notları ise adı verilen kitabı taşır.</item>
+        <item>Romanlar/ kitap yeni Babacan ile rafta kitap oluştur. Romanlar/ kitapları listeler. Romanlar/ Babacan kitabı açar. Romanlar/ kitap sil Babacan silmeden önce onay ister. Çekmecede açık rafın yanındaki + ile de kitap ekleyebilirsin.</item>
+        <item>/yağmur ve bul yağmur aynı aramayı yapar. rehber komutları gösterir. kılavuz bu kitabı açar.</item>
+    </string-array>
+
+    <!-- Command, description and exact prefill (including trailing spaces). -->
+    <string-array name="cmd_books">
+        <item>kitaplar</item>
+        <item>Tüm kitapları listele</item>
+        <item>kitaplar</item>
+    </string-array>
+    <string-array name="cmd_shelves">
+        <item>raflar</item>
+        <item>Rafları listele</item>
+        <item>raflar</item>
+    </string-array>
+    <string-array name="cmd_new">
+        <item>yeni (Ad)</item>
+        <item>Diğer rafında kitap aç</item>
+        <item>"yeni "</item>
+    </string-array>
+    <string-array name="cmd_open">
+        <item>aç (Ad)</item>
+        <item>Kitabı aç</item>
+        <item>"aç "</item>
+    </string-array>
+    <string-array name="cmd_delete">
+        <item>sil (Ad)</item>
+        <item>Kitabı onaydan sonra sil</item>
+        <item>"sil "</item>
+    </string-array>
+    <string-array name="cmd_rename">
+        <item>isim (Yeni ad)</item>
+        <item>Açık kitabı yeniden adlandır</item>
+        <item>"isim "</item>
+    </string-array>
+    <string-array name="cmd_author">
+        <item>yazar (Ad)</item>
+        <item>Yazar adını belirle</item>
+        <item>"yazar "</item>
+    </string-array>
+    <string-array name="cmd_shelf_new">
+        <item>raf yeni (Ad)</item>
+        <item>Raf oluştur</item>
+        <item>"raf yeni "</item>
+    </string-array>
+    <string-array name="cmd_shelf_delete">
+        <item>raf sil (Ad)</item>
+        <item>Rafı sil, kitapları Diğer\'e taşı</item>
+        <item>"raf sil "</item>
+    </string-array>
+    <string-array name="cmd_shelf_list">
+        <item>(Raf)&gt;</item>
+        <item>Raftaki kitaplar - Romanlar&gt;</item>
+        <item>Romanlar&gt;</item>
+    </string-array>
+    <string-array name="cmd_open_shelf">
+        <item>aç (Raf)&gt;</item>
+        <item>Raftaki kitapları listele</item>
+        <item>"aç "</item>
+    </string-array>
+    <string-array name="cmd_open_shelf_book">
+        <item>aç (Raf) &gt; (Ad)</item>
+        <item>Raftan kitap aç</item>
+        <item>"aç "</item>
+    </string-array>
+    <string-array name="cmd_shelf_book">
+        <item>(Raf) &gt; (Ad)</item>
+        <item>Kitap aç - Romanlar &gt; Babacan</item>
+        <item>"Romanlar &gt; "</item>
+    </string-array>
+    <string-array name="cmd_new_on_shelf">
+        <item>yeni (Raf) &gt; (Ad)</item>
+        <item>Rafta kitap oluştur</item>
+        <item>"yeni "</item>
+    </string-array>
+    <string-array name="cmd_delete_on_shelf">
+        <item>sil (Raf) &gt; (Ad)</item>
+        <item>Raftaki kitabı onaydan sonra sil</item>
+        <item>"sil "</item>
+    </string-array>
+    <string-array name="cmd_move_to">
+        <item>taşı (Kitap) &gt; (Raf)</item>
+        <item>Kitabı taşı - taşı Babacan &gt; Şiirler</item>
+        <item>"taşı "</item>
+    </string-array>
+    <string-array name="cmd_move_current">
+        <item>taşı &gt; (Raf)</item>
+        <item>Açık kitabı taşı</item>
+        <item>"taşı &gt; "</item>
+    </string-array>
+    <string-array name="cmd_move">
+        <item>taşı</item>
+        <item>Açık kitap için raf seç</item>
+        <item>taşı</item>
+    </string-array>
+    <string-array name="cmd_move_named">
+        <item>taşı (Kitap)</item>
+        <item>Adı verilen kitap için raf seç</item>
+        <item>"taşı "</item>
+    </string-array>
+    <string-array name="cmd_move_page">
+        <item>taşı (Hedef)</item>
+        <item>Açık sayfayı taşı - GERİ ile geri al</item>
+        <item>"taşı "</item>
+    </string-array>
+    <string-array name="cmd_move_between">
+        <item>taşı (Kaynak) (Hedef)</item>
+        <item>Belirtilen sayfayı taşı - ör. tasi 2 5</item>
+        <item>"taşı "</item>
+    </string-array>
+    <string-array name="cmd_page_list">
+        <item>sayfa</item>
+        <item>Sayfa listesi</item>
+        <item>sayfa</item>
+    </string-array>
+    <string-array name="cmd_page">
+        <item>sayfa (No)</item>
+        <item>Sayfaya git</item>
+        <item>"sayfa "</item>
+    </string-array>
+    <string-array name="cmd_page_new">
+        <item>sayfa yeni</item>
+        <item>Yeni sayfa ekle ve git</item>
+        <item>sayfa yeni</item>
+    </string-array>
+    <string-array name="cmd_page_delete">
+        <item>sayfa sil</item>
+        <item>Bu sayfayı sil</item>
+        <item>sayfa sil</item>
+    </string-array>
+    <string-array name="cmd_next">
+        <item>sonraki</item>
+        <item>Sonraki sayfa</item>
+        <item>sonraki</item>
+    </string-array>
+    <string-array name="cmd_prev">
+        <item>önceki</item>
+        <item>Önceki sayfa</item>
+        <item>önceki</item>
+    </string-array>
+    <string-array name="cmd_chapters">
+        <item>bölüm</item>
+        <item>Bölüm listesi</item>
+        <item>bölüm</item>
+    </string-array>
+    <string-array name="cmd_chapter">
+        <item>bölüm (Ad)</item>
+        <item>Bölüme atla</item>
+        <item>"bölüm "</item>
+    </string-array>
+    <string-array name="cmd_chapter_new">
+        <item>bölüm yeni (Ad)</item>
+        <item>Bu sayfaya # başlık ekle</item>
+        <item>"bölüm yeni "</item>
+    </string-array>
+    <string-array name="cmd_quick_find">
+        <item>/(Metin)</item>
+        <item>Hızlı ara (bul kısayolu) - ör. /yağmur</item>
+        <item>/</item>
+    </string-array>
+    <string-array name="cmd_find">
+        <item>bul (Metin)</item>
+        <item>Kitapta ara - tekrar bul: sonraki</item>
+        <item>"bul "</item>
+    </string-array>
+    <string-array name="cmd_replace">
+        <item>değiştir (Eski) &gt; (Yeni)</item>
+        <item>Tümünü değiştir</item>
+        <item>"değiştir "</item>
+    </string-array>
+    <string-array name="cmd_colors">
+        <item>renkler</item>
+        <item>Renk ayarlarını aç</item>
+        <item>renkler</item>
+    </string-array>
+    <string-array name="cmd_font">
+        <item>yazı tipi</item>
+        <item>Yazı tipini önizle ve seç</item>
+        <item>yazı tipi</item>
+    </string-array>
+    <string-array name="cmd_font_book">
+        <item>yazı kitap</item>
+        <item>Kitap yazı tipi (Roboto Serif)</item>
+        <item>yazı kitap</item>
+    </string-array>
+    <string-array name="cmd_font_plain">
+        <item>yazı sade</item>
+        <item>Sade terminal yazı tipi</item>
+        <item>yazı sade</item>
+    </string-array>
+    <string-array name="cmd_size">
+        <item>boyut (10-32)</item>
+        <item>Yazı boyutu (ör. boyut 16)</item>
+        <item>"boyut "</item>
+    </string-array>
+    <string-array name="cmd_align">
+        <item>hizala yaslı/sol/orta/sağ</item>
+        <item>Paragraf hizalaması</item>
+        <item>"hizala "</item>
+    </string-array>
+    <string-array name="cmd_hyphen">
+        <item>tireleme aç/kapat</item>
+        <item>Türkçe tireleme</item>
+        <item>"tireleme "</item>
+    </string-array>
+    <string-array name="cmd_flex">
+        <item>esneklik aç/kapat</item>
+        <item>Harf esnekliği</item>
+        <item>"esneklik "</item>
+    </string-array>
+    <string-array name="cmd_punctuation">
+        <item>noktalama aç/kapat</item>
+        <item>Otomatik Türkçe noktalama</item>
+        <item>"noktalama "</item>
+    </string-array>
+    <string-array name="cmd_language">
+        <item>dil</item>
+        <item>Uygulama dilini değiştir</item>
+        <item>dil</item>
+    </string-array>
+    <string-array name="cmd_words">
+        <item>kelime (Sayı)</item>
+        <item>Kelime hedefi koyar - kapat: kelime 0</item>
+        <item>"kelime "</item>
+    </string-array>
+    <string-array name="cmd_focus">
+        <item>odak (Dk)</item>
+        <item>Odak geri sayımı başlatır (dk) - kapat: odak 0</item>
+        <item>"odak "</item>
+    </string-array>
+    <string-array name="cmd_save">
+        <item>kaydet</item>
+        <item>Hemen kaydet</item>
+        <item>kaydet</item>
+    </string-array>
+    <string-array name="cmd_send_tertap">
+        <item>gönder tertap</item>
+        <item>Paylaş (.tertap)</item>
+        <item>gönder tertap</item>
+    </string-array>
+    <string-array name="cmd_send_txt">
+        <item>gönder txt</item>
+        <item>Paylaş (düz metin .txt)</item>
+        <item>gönder txt</item>
+    </string-array>
+    <string-array name="cmd_send_pdf">
+        <item>gönder pdf</item>
+        <item>Kitabı A5 PDF paylaş</item>
+        <item>gönder pdf</item>
+    </string-array>
+    <string-array name="cmd_send_png">
+        <item>gönder png [no]</item>
+        <item>300 DPI A5 sayfa PNG paylaş</item>
+        <item>gönder png</item>
+    </string-array>
+    <string-array name="cmd_import">
+        <item>içe aktar</item>
+        <item>Dosyadan .tertap kitabı al</item>
+        <item>içe aktar</item>
+    </string-array>
+    <string-array name="cmd_export">
+        <item>dışa aktar</item>
+        <item>Kitabı cihaza .tertap olarak kaydet</item>
+        <item>dışa aktar</item>
+    </string-array>
+    <string-array name="cmd_export_pdf">
+        <item>dışa aktar pdf</item>
+        <item>Kitabı A5 PDF kaydet</item>
+        <item>dışa aktar pdf</item>
+    </string-array>
+    <string-array name="cmd_export_png">
+        <item>dışa aktar png [no]</item>
+        <item>300 DPI A5 sayfa PNG kaydet</item>
+        <item>dışa aktar png</item>
+    </string-array>
+    <string-array name="cmd_guide">
+        <item>kılavuz</item>
+        <item>Tanıtım kitabını aç</item>
+        <item>kılavuz</item>
+    </string-array>
+    <string-array name="cmd_pause">
+        <item>duraklat</item>
+        <item>Oturumu duraklat, masaya dön</item>
+        <item>duraklat</item>
+    </string-array>
+    <string-array name="cmd_finish">
+        <item>bitir</item>
+        <item>Kitabı tamamlandı işaretle</item>
+        <item>bitir</item>
+    </string-array>
+    <string-array name="cmd_resume">
+        <item>devam</item>
+        <item>Tamamlanan kitabı düzenlemeye aç</item>
+        <item>devam</item>
+    </string-array>
+    <string-array name="cmd_license">
+        <item>lisans</item>
+        <item>Lisanslar ve kaynak kodu</item>
+        <item>lisans</item>
+    </string-array>
+    <string-array name="cmd_help">
+        <item>rehber</item>
+        <item>Bu dizini aç (yardım)</item>
+        <item>rehber</item>
+    </string-array>
+    <string-array name="cmd_share_shelf">
+        <item>raf paylaş</item>
+        <item>Rafı ZIP olarak gönder - raf paylaş 1 pdf</item>
+        <item>"raf paylaş "</item>
+    </string-array>
+    <string-array name="cmd_share_all">
+        <item>tüm raf paylaş</item>
+        <item>Kitap adlarını gönder - tüm raf paylaş Diğer metin</item>
+        <item>"tüm raf paylaş "</item>
+    </string-array>
+    <string-array name="cmd_share_book">
+        <item>kitap paylaş</item>
+        <item>Kitabı gönder - kitap paylaş 2 txt</item>
+        <item>"kitap paylaş "</item>
+    </string-array>
+    <string-array name="cmd_share_pages">
+        <item>sayfa paylaş</item>
+        <item>Seçili sayfaları gönder - sayfa paylaş 1,3-5 png</item>
+        <item>"sayfa paylaş "</item>
+    </string-array>
+    <string-array name="cmd_info">
+        <item>bilgi</item>
+        <item>Raf veya kitap bilgisi - bilgi kitap 1</item>
+        <item>"bilgi "</item>
+    </string-array>
+    <string-array name="cmd_move_pair">
+        <item>taşı (Kitap) (Raf)</item>
+        <item>Kitabı rafa taşı - taşı kitap 1 raf 2</item>
+        <item>"taşı "</item>
+    </string-array>
+    <string-array name="cmd_sv">
+        <item>k</item>
+        <item>kaydet</item>
+        <item>k</item>
+    </string-array>
+    <string-array name="cmd_p">
+        <item>s (No)</item>
+        <item>sayfa (No)</item>
+        <item>"s "</item>
+    </string-array>
+    <string-array name="cmd_c">
+        <item>b (Ad)</item>
+        <item>bölüm (Ad)</item>
+        <item>"b "</item>
+    </string-array>
+    <string-array name="cmd_help_shortcut">
+        <item>\?</item>
+        <item>rehber</item>
+        <item>\?</item>
+    </string-array>
+</resources>

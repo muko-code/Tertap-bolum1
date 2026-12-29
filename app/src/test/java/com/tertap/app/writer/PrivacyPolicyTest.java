@@ -18,7 +18,7 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 28)
+@Config(qualifiers = "tr", sdk = 28)
 public class PrivacyPolicyTest {
     private LinearLayout content(AlertDialog dialog) {
         ScrollView scroll = (ScrollView) shadowOf(dialog).getView();

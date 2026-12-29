@@ -19,7 +19,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowAlertDialog
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(qualifiers = "tr", sdk = [33])
 class WritingFaceTest {
     @Test fun aliasesPreserveModeCommandsAndGuide() {
         for (cmd in listOf("yazı tipi", "YAZI   TİPİ", "yazitipi", "yazı tipleri", "FONT")) {
@@ -27,7 +27,7 @@ class WritingFaceTest {
         }
         assertEquals("font", TertapCommandRegistry.parse("font kitap").head)
         assertEquals("yazi", TertapCommandRegistry.parse("yazı sade").head)
-        assertTrue(TertapCommandRegistry.entriesOf(TertapCommandRegistry.Category.GORUNUM)
+        assertTrue(TertapCommandRegistry(RuntimeEnvironment.getApplication()).entriesOf(TertapCommandRegistry.Category.GORUNUM)
             .any { it.fill == "yazı tipi" })
     }
 
@@ -84,7 +84,7 @@ class WritingFaceTest {
                     val list = (shadowOf(dialog).view as ScrollView).getChildAt(0) as LinearLayout
                     assertEquals(1.45f, list.resources.configuration.fontScale, .001f)
                     val rows = (0 until list.childCount).map { list.getChildAt(it) }.filterIsInstance<LinearLayout>()
-                    assertEquals(WritingFace.values().map { it.title },
+                    assertEquals(WritingFace.values().map { activity.getString(it.title) },
                         rows.map { (it.getChildAt(0) as TextView).text.toString() })
                     val row = rows[WritingFace.LITERATA.ordinal]
                     assertEquals(pass == 1, row.isSelected)

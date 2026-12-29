@@ -1,5 +1,6 @@
 package com.tertap.app.writer;
 
+import com.tertap.app.R;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -14,8 +15,8 @@ final class WritingFaceDialog {
     static void show(WriterActivity owner) {
         owner.hideKeyboard();
         LinearLayout list = owner.form();
-        AlertDialog dialog = owner.dialog("Yazı tipi").setView(owner.scroll(list))
-            .setPositiveButton("Tamam", null).create();
+        AlertDialog dialog = owner.dialog(owner.getString(R.string.font)).setView(owner.scroll(list))
+            .setPositiveButton(owner.getString(R.string.ok), null).create();
         FontState preview = new FontState(FontMode.BOOK, 19f, true, TertapTypography.DEFAULT_WDTH);
         for (WritingFace face : WritingFace.values()) {
             boolean active = owner.fontMode == FontMode.BOOK && owner.fonts.getFace() == face;
@@ -38,7 +39,7 @@ final class WritingFaceDialog {
             description.setTypeface(Typeface.MONOSPACE);
             description.setTextSize(12);
             description.setTextColor(0xffcccccc);
-            description.setText((active ? "[SECILI] " : "") + face.getDescription());
+            description.setText((active ? owner.getString(R.string.selected) : "") + owner.getString(face.getDescription()));
             row.addView(description, -1, -2);
             row.setOnClickListener(v -> {
                 owner.selectWritingFace(FontMode.BOOK, face);

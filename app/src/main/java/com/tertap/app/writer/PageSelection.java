@@ -1,5 +1,6 @@
 package com.tertap.app.writer;
 
+import com.tertap.app.R;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
@@ -25,12 +26,12 @@ final class PageSelection {
         return new ArrayList<>(result);
     }
 
-    String add(String digits) {
+    Integer add(String digits) {
         int page;
         try { page = Integer.parseInt(digits); }
-        catch (NumberFormatException invalid) { return "Sayfa numarası girin"; }
-        if (page < 1 || page > total) return "Sayfa aralık dışında";
-        if (!numbers.add(page)) return "Zaten eklendi";
+        catch (NumberFormatException invalid) { return R.string.enter_page; }
+        if (page < 1 || page > total) return R.string.out_of_range;
+        if (!numbers.add(page)) return R.string.duplicate_page;
         return null;
     }
 

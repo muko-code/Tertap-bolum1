@@ -1,5 +1,6 @@
 package com.tertap.app.writer
 
+import com.tertap.app.R
 import android.content.ClipData
 import android.content.Intent
 import androidx.core.content.FileProvider
@@ -15,7 +16,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 internal class ShelfExport(owner: WriterActivity) {
-    private val context = owner.applicationContext
+    private val context = owner.createConfigurationContext(owner.resources.configuration)
     private val store = owner.store
     private val face = owner.fonts.face
     private val font = owner.fontMode
@@ -112,11 +113,11 @@ internal class ShelfExport(owner: WriterActivity) {
 
     suspend fun bookFile(book: Book, format: Format, selected: List<Int>? = null,
                          progress: suspend (Int, Int) -> Unit = { _, _ -> }): File = withContext(Dispatchers.IO) {
-        val root = safeName(book.title, "Kitap")
+        val root = safeName(book.title, context.getString(R.string.book))
         val numbers = selected?.distinct()?.sorted() ?: (1..book.pages.size).toList()
         require(numbers.isNotEmpty() && numbers.first() > 0 && numbers.last() <= book.pages.size)
         require(selected == null || format != Format.TERTAP)
-        val stem = if (selected == null) root else "$root-sayfalar"
+        val stem = if (selected == null) root else root + context.getString(R.string.selected_suffix)
         if (format == Format.PNG && numbers.size > 1) {
             return@withContext stage("$stem.zip") { file ->
                 ZipOutputStream(file.outputStream().buffered()).use { zip ->
@@ -125,7 +126,7 @@ internal class ShelfExport(owner: WriterActivity) {
                     val digits = maxOf(2, numbers.last().toString().length)
                     numbers.forEachIndexed { index, n ->
                         ensureActive()
-                        zip.entry("$root/sayfa-${n.toString().padStart(digits, '0')}.png") {
+                        zip.entry("$root/" + context.getString(R.string.page_file, n.toString().padStart(digits, '0'))) {
                             pageImage(book, n, zip)
                         }
                         progress(index + 1, numbers.size)
@@ -173,14 +174,14 @@ internal class ShelfExport(owner: WriterActivity) {
     suspend fun archive(shelf: String, books: List<Book>, format: Format,
                         progress: suspend (Int, Int) -> Unit = { _, _ -> }): File? = withContext(Dispatchers.IO) {
         if (books.isEmpty()) return@withContext null
-        val root = safeName(shelf, "Raf")
+        val root = safeName(shelf, context.getString(R.string.shelf))
         stage("$root.zip") { file ->
             val used = mutableSetOf<String>()
             ZipOutputStream(file.outputStream().buffered()).use { zip ->
                 zip.entry("$root/")
                 books.forEachIndexed { index, book ->
                     ensureActive()
-                    val base = safeName(book.title, "Kitap")
+                    val base = safeName(book.title, context.getString(R.string.book))
                     var name = base
                     var number = 1
                     while (!used.add(name.lowercase(Locale.ROOT))) name = "$base (${++number})"
@@ -201,7 +202,7 @@ internal class ShelfExport(owner: WriterActivity) {
                                     ensureActive()
                                     sheet++
                                     val numberText = sheet.toString().padStart(digits, '0')
-                                    zip.entry("$path/sayfa-$numberText.png") {
+                                    zip.entry("$path/" + context.getString(R.string.page_file, numberText)) {
                                         renderer.renderPng(page.copy(pageNumber = sheet), result.spec, zip)
                                     }
                                 }
@@ -220,7 +221,7 @@ internal class ShelfExport(owner: WriterActivity) {
         shared.listFiles()?.filter { it.isDirectory && it.lastModified() < cutoff }?.forEach { it.deleteRecursively() }
         // Unique staging directory keeps already shared URIs valid across repeated exports.
         val dir = File(shared, UUID.randomUUID().toString())
-        if (!dir.mkdirs()) throw IOException("Paylaşım klasörü oluşturulamadı")
+        if (!dir.mkdirs()) throw IOException(context.getString(R.string.share_folder_error))
         val file = File(dir, filename)
         var complete = false
         try {

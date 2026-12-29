@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 28)
+@Config(qualifiers = "tr", sdk = 28)
 public class DrawerPanelTest {
     private ActivityController<TertapActivity> controller;
     private WriterActivity a;
@@ -153,13 +153,13 @@ public class DrawerPanelTest {
         assertEquals("Roman", shelves.name(id));
         input.setText("Öyküler");
         tap("KAYDET");
-        assertEquals("Öyküler", new Shelves(a.prefs).name(id));
+        assertEquals("Öyküler", new Shelves(a).name(id));
         tap("SİL");
         tap("VAZGEÇ");
         assertEquals(id, shelves.shelfOf(a.book));
         tap("SİL");
         tap("SİL");
-        assertEquals(Shelves.OTHER, new Shelves(a.prefs).shelfOf(a.book));
+        assertEquals(Shelves.OTHER, new Shelves(a).shelfOf(a.book));
         assertSame(a.book, a.library.find(a.book.id));
     }
 

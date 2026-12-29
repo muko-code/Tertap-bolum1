@@ -1,8 +1,689 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Tertap</string>
+    <string name="key_previous">&lt; PREV</string>
+    <string name="key_next">NEXT &gt;</string>
+    <string name="key_page">+PG</string>
+    <string name="key_chapter"># CH</string>
+    <string name="key_subheading">##</string>
+    <string name="key_indent">TAB</string>
+    <string name="key_undo">UNDO</string>
+    <string name="key_redo">REDO</string>
+    <string name="key_jump">GO</string>
+    <string name="guide_path">~/help</string>
+    <string name="esc">[ESC]</string>
+    <string name="close">Close</string>
+    <string name="filter">filter...</string>
+    <string name="no_matches">no matches</string>
+    <string name="tip_ids"># You can use shelf 1 and book 1 IDs from the drawer directly in commands.</string>
+    <string name="tip_swipe"># Swipe the bottom bar horizontally to switch between Command~$ and keys.</string>
+    <string name="tip_pinch"># Pinch with two fingers to resize text.</string>
+    <string name="tip_commands"># Commands are case-insensitive; use shortcuts like p, c, sv, or ? for speed.</string>
+    <string name="command_hint">Type help for commands...</string>
+    <string name="align_left">Alignment, Left</string>
+    <string name="align_center">Alignment, Center</string>
+    <string name="align_right">Alignment, Right</string>
+    <string name="align_justify">Alignment, Justified</string>
+    <string name="command_line">Command line</string>
+    <string name="history_back">Previous command</string>
+    <string name="history_next">Next command</string>
+    <string name="insert_separator">Insert greater-than sign</string>
+    <string name="app_name">Tertap</string>
     <string name="application_name">@string/app_name</string>
-    <string name="action_open_settings">Yazma ayarları</string>
-    <string name="action_new_shelf">Yeni raf</string>
-    <string name="action_new_shelf_book">Yeni kitap</string>
+    <string name="action_open_settings">Writing settings</string>
+    <string name="action_new_shelf">New shelf</string>
+    <string name="action_new_shelf_book">New book</string>
+    <string name="keyboard">KEYBOARD</string>
+    <string name="new_book">NEW BOOK</string>
+    <string name="other">Other</string>
+    <string name="recovered">%1$d book(s) recovered from backup (.bak).</string>
+    <string name="unreadable">%1$d book(s) could not be read. Files were preserved.</string>
+    <string name="library_title">~/tertap - Library</string>
+    <string name="create_book">+ NEW BOOK</string>
+    <string name="import_book">+ IMPORT (.tertap)</string>
+    <string name="drawer_chapter">"|- %1$s  p.%2$d"</string>
+    <string name="first_book">Create your first book.</string>
+    <string name="shelf_number">shelf %1$d</string>
+    <string name="collapse_chapters">Collapse %1$d chapters</string>
+    <string name="show_chapters">Show %1$d chapters</string>
+    <string name="edit_author">Edit details (Title/Author)</string>
+    <string name="resume">Resume</string>
+    <string name="finish">Finish</string>
+    <string name="share_document">Share (.tertap)</string>
+    <string name="export_document">Export (.tertap)</string>
+    <string name="delete">Delete</string>
+    <string name="confirm_title">Delete %1$s?</string>
+    <string name="delete_failed">Could not delete</string>
+    <string name="shelf_name">Shelf name</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="finish_details">Finish Book (Details)</string>
+    <string name="edit_details">Edit details</string>
+    <string name="book_title">Book Title</string>
+    <string name="author_name">Author Name</string>
+    <string name="title_required">Book title is required</string>
+    <string name="panel_close">CLOSE</string>
+    <string name="panel_back">&lt;- BACK</string>
+    <string name="panel_info">INFO</string>
+    <string name="panel_share">SHARE</string>
+    <string name="panel_rename">RENAME</string>
+    <string name="panel_move">MOVE</string>
+    <string name="panel_delete">DELETE</string>
+    <string name="share_book">SHARE BOOK</string>
+    <string name="share_zip">SHARE FULL SHELF (.ZIP)</string>
+    <string name="share_pages">SHARE PAGES</string>
+    <string name="share_titles">SHARE TITLES AS TEXT</string>
+    <string name="empty_shelf">No books to share on this shelf</string>
+    <string name="choose_format">CHOOSE FORMAT</string>
+    <string name="entered">Entered: %1$s / %2$d</string>
+    <string name="keypad_add">ADD</string>
+    <string name="remove_page">Remove page %1$d</string>
+    <string name="send_count">SEND (%1$d)</string>
+    <string name="progress_share">Preparing... (%1$d/%2$d)</string>
+    <string name="prepare_error">Could not prepare share.</string>
+    <string name="share_shelf">Share shelf</string>
+    <string name="share_one">Share book</string>
+    <string name="share_error">Could not open share sheet.</string>
+    <string name="info">Info</string>
+    <string name="shelf">Shelf</string>
+    <string name="identity">ID</string>
+    <string name="book_count">Book count</string>
+    <string name="book">Book</string>
+    <string name="book_number">book %1$d</string>
+    <string name="author">Author</string>
+    <string name="status">Status</string>
+    <string name="active">Active</string>
+    <string name="completed">Completed</string>
+    <string name="pages">Pages</string>
+    <string name="words">Words</string>
+    <string name="created">Created</string>
+    <string name="updated">Updated</string>
+    <string name="book_id">Book ID</string>
+    <string name="unknown">Unknown</string>
+    <string name="timestamp">MM/dd/yyyy HH:mm</string>
+    <string name="rename">Rename</string>
+    <string name="new_name">New name</string>
+    <string name="panel_save">SAVE</string>
+    <string name="invalid_name">Enter a valid name.</string>
+    <string name="name_taken">Shelf name is already in use.</string>
+    <string name="save_error">Could not save.</string>
+    <string name="move">Move</string>
+    <string name="assigned">Shelf - %1$s</string>
+    <string name="delete_shelf">Delete shelf %1$s? Books will be moved to Other.</string>
+    <string name="delete_book">Delete book %1$s?</string>
+    <string name="panel_delete_error">Could not delete.</string>
+    <string name="panel_cancel">CANCEL</string>
+    <string name="colors">Colors</string>
+    <string name="preset_default">DEFAULT</string>
+    <string name="preset_light">LIGHT</string>
+    <string name="ok">OK</string>
+    <string name="page_background">Page background</string>
+    <string name="page_text">Page text</string>
+    <string name="menu_color">Menu background</string>
+    <string name="toolbar_color">Toolbar background</string>
+    <string name="menu_text">Toolbar and menu text</string>
+    <string name="accent_color">Accent and divider</string>
+    <string name="font">Font</string>
+    <string name="selected">"[ACTIVE] "</string>
+    <string name="face_default">Default</string>
+    <string name="face_literata">Literata</string>
+    <string name="face_source">Source Serif 4</string>
+    <string name="face_inter">Inter</string>
+    <string name="face_mono">JetBrains Mono</string>
+    <string name="copy">Copy</string>
+    <string name="cut">Cut</string>
+    <string name="paste">Paste</string>
+    <string name="select_all">Select All</string>
+    <string name="page_file">page-%1$s.png</string>
+    <string name="selected_suffix">-pages</string>
+    <string name="share_folder_error">Could not create share folder</string>
+    <string name="typing">Typing</string>
+    <string name="saved">Saved</string>
+    <string name="missing_book">Book not found</string>
+    <string name="no_saver">could not open file saver</string>
+    <string name="no_picker">Could not open file picker</string>
+    <string name="open_first">Open a book first</string>
+    <string name="share_tertap">Share Tertap document</string>
+    <string name="share_plain">Share as plain text</string>
+    <string name="failed_share">Could not share</string>
+    <string name="pdf_preparing">preparing PDF...</string>
+    <string name="pdf_ready">PDF ready (%1$d pages)</string>
+    <string name="pdf_share">Share A5 PDF</string>
+    <string name="pdf_error">could not prepare PDF</string>
+    <string name="pdf_save_error">could not save PDF</string>
+    <string name="png_preparing">preparing PNG...</string>
+    <string name="png_ready">PNG ready (page %1$d)</string>
+    <string name="png_share">Share A5 PNG</string>
+    <string name="png_error">could not prepare PNG</string>
+    <string name="png_save_error">could not save PNG</string>
+    <string name="page_missing">page not found: %1$d</string>
+    <string name="failed_share_short">could not share</string>
+    <string name="export_failed">Export failed</string>
+    <string name="focus_finished">Focus timer finished</string>
+    <string name="idle_status">~/tertap - Swipe toolbar right for commands</string>
+    <string name="page_status">" - Page %1$d/%2$d"</string>
+    <string name="word_count">%1$d words</string>
+    <string name="completed_status">" - Completed - type \"resume\" to edit"</string>
+    <string name="delete_page">Delete this page?</string>
+    <string name="punctuation_on">smart punctuation on</string>
+    <string name="punctuation_off">smart punctuation off</string>
+    <string name="locked">Type \'resume\' to edit</string>
+    <string name="go_page">Go to Page</string>
+    <string name="page_range">Page (1-%1$d)</string>
+    <string name="go">Go</string>
+    <string name="invalid_page">Invalid page</string>
+    <string name="hyphenation">Automatic hyphenation</string>
+    <string name="flex">Letter flexibility</string>
+    <string name="default_author">Default author name</string>
+    <string name="last_key">14th Key</string>
+    <string name="scene_option">"---  Scene divider"</string>
+    <string name="jump_option">"GO  Go to page"</string>
+    <string name="command_option">"&gt;_  Command box"</string>
+    <string name="licenses">Licenses and source code</string>
+    <string name="privacy">Privacy policy</string>
+    <string name="privacy_error">Could not read privacy policy.</string>
+    <string name="web_policy">Open on web: https://muko-code.github.io/Tertap-bolum1/</string>
+    <string name="no_browser">Could not open browser.</string>
+    <string name="read_error">Could not read %1$s</string>
+    <string name="stats_author">Author - %1$s</string>
+    <string name="stats_active">Active</string>
+    <string name="stats_pages">%1$d pages - %2$d words</string>
+    <string name="stats_chars">%1$d characters</string>
+    <string name="stats_novel">~%1$d novel pages</string>
+    <string name="stats_date">Last saved %1$s</string>
+    <string name="books">Books</string>
+    <string name="no_books">No saved books.</string>
+    <string name="create_hint">To create a book: new &lt;title&gt;</string>
+    <string name="shelf_hint">To create a book: new %1$s &gt; &lt;title&gt;</string>
+    <string name="page_count">Pages (%1$d)</string>
+    <string name="page_label">Page %1$d</string>
+    <string name="chapters">Chapters</string>
+    <string name="no_chapters">No # CH headings in this book yet.</string>
+    <string name="chapter_count">Chapters (%1$d)</string>
+    <string name="chapter_label">"# %1$s  p.%2$d"</string>
+    <string name="untitled">(Untitled chapter)</string>
+    <string name="unknown_command">Unknown command: %1$s - type help</string>
+    <string name="shelf_required">Shelf name is required</string>
+    <string name="one_separator">Use a single &gt;</string>
+    <string name="colors_usage">usage: colors [default]</string>
+    <string name="shelves_usage">usage: shelves</string>
+    <string name="shelf_new_usage">usage: new &lt;shelf&gt; &gt; &lt;title&gt;</string>
+    <string name="shelves">Shelves</string>
+    <string name="shelf_help">To create a book on a shelf: new &lt;shelf&gt; &gt; &lt;title&gt;</string>
+    <string name="create_failed">Could not create book</string>
+    <string name="book_missing">Book not found: %1$s</string>
+    <string name="no_completed">No completed books</string>
+    <string name="out_of_range">Page out of range</string>
+    <string name="chapter_missing">Chapter not found: %1$s</string>
+    <string name="shelf_missing">Shelf %1$s not found - run \'shelf new %1$s\' first</string>
+    <string name="duplicate_books">Duplicate book titles: %1$s - use open &lt;shelf&gt; &gt; %2$s first</string>
+    <string name="duplicate_on_shelf">Duplicate book titles: %1$s - pick one from the shelf list and rename it</string>
+    <string name="shelf_not_found">Shelf not found: %1$s</string>
+    <string name="page_limit">Invalid page - 1-%1$d</string>
+    <string name="sharing_busy">Preparing share</string>
+    <string name="share_ready">Share ready</string>
+    <string name="share_failed">Could not prepare share</string>
+    <string name="share">Share</string>
+    <string name="share_not_open">Could not open share sheet</string>
+    <string name="separate_shelf">Separate book and shelf with &gt;</string>
+    <string name="choose_shelf">Which shelf?</string>
+    <string name="forbidden_shelf">Shelf name cannot contain / or &gt;</string>
+    <string name="reserved_shelf">Other is reserved for the default shelf</string>
+    <string name="shelf_exists">Shelf already exists</string>
+    <string name="shelf_created">Shelf created - %1$s</string>
+    <string name="fixed_shelf">The Other shelf cannot be deleted</string>
+    <string name="shelf_deleted">Shelf deleted - Books moved to Other</string>
+    <string name="first_page">Already on the first page</string>
+    <string name="last_page">Already on the last page</string>
+    <string name="chapter_added">Chapter added: %1$s</string>
+    <string name="not_found">Not found: %1$s</string>
+    <string name="find_again">find \"%1$s\" - page %2$d - repeat: find</string>
+    <string name="no_replacements">No matches: %1$s</string>
+    <string name="replacements">%1$d replacements - \"%2$s\" -&gt; \"%3$s\"</string>
+    <string name="delete_again">delete %1$s confirm</string>
+    <string name="delete_again_shelf">delete %1$s &gt; %2$s confirm</string>
+    <string name="confirm_command">To confirm: %1$s</string>
+    <string name="delete_unsaved">Could not save, not deleted</string>
+    <string name="cannot_delete">Could not delete: %1$s</string>
+    <string name="deleted">Deleted: %1$s</string>
+    <string name="output_format">Output: .%1$s</string>
+    <string name="language">Language</string>
+    <string name="help_keyword">help</string>
+    <string name="system_language">System</string>
+    <string name="turkish">Türkçe</string>
+    <string name="english">English</string>
+    <string name="mode_book">book (Roboto Serif)</string>
+    <string name="mode_terminal">terminal (Monospace)</string>
+    <string name="saving">Saving</string>
+    <string name="save_failed">Save error</string>
+    <string name="storage_error">Could not save. Check storage space.</string>
+    <string name="enter_page">Enter a page number</string>
+    <string name="duplicate_page">Already added</string>
+    <string name="intro_title">Tertap Guide</string>
+    <string name="key_dash">-</string>
+    <string name="key_quote">\"</string>
+    <string name="key_apostrophe">\'</string>
+    <string name="key_ellipsis">...</string>
+    <string name="key_align"></string>
+    <string name="key_divider">---</string>
+    <string name="key_command">&gt;_</string>
+    <string name="face_default_description">Roboto Serif - Tertap book typeface</string>
+    <string name="face_literata_description">Book serif - for long-form reading</string>
+    <string name="face_source_description">Classic serif - for novels and stories</string>
+    <string name="face_inter_description">Clean sans-serif - for short notes</string>
+    <string name="face_mono_description">Monospace - typewriter look</string>
+    <string name="category_kitaplar">BOOKS</string>
+    <string name="category_sayfa_bolum">PAGES &amp; CHAPTERS</string>
+    <string name="category_gorunum">APPEARANCE</string>
+    <string name="category_dosya_oturum">FILE &amp; SESSION</string>
+    <string name="category_paylasim">SHARING</string>
+    <string name="category_kisayollar">SHORTCUTS</string>
+    <string name="usage_kelime">usage: words &lt;count&gt;</string>
+    <string name="usage_odak">usage: focus &lt;min&gt;</string>
+    <string name="usage_tasi">usage: move [book] &gt; &lt;shelf&gt; or move [from] &lt;to&gt;</string>
+    <string name="usage_raf_paylas">usage: share shelf (Shelf) [tertap|txt|pdf|png|text]</string>
+    <string name="usage_kitap_paylas">usage: share book [Book] [tertap|txt|pdf|png]</string>
+    <string name="usage_sayfa_paylas">usage: share pages (Pages) [png|pdf|txt]</string>
+    <string name="usage_raf">usage: shelf new &lt;name&gt; or shelf delete &lt;name&gt;</string>
+    <string name="usage_yeni">usage: new &lt;title&gt;</string>
+    <string name="usage_ac">usage: open &lt;title&gt;</string>
+    <string name="usage_sil">usage: delete &lt;title&gt;</string>
+    <string name="usage_boyut">usage: size &lt;10-32&gt;</string>
+    <string name="usage_yazi">usage: font book/plain</string>
+    <string name="usage_tireleme">usage: hyphen on/off</string>
+    <string name="usage_esneklik">usage: flex on/off</string>
+    <string name="usage_noktalama">usage: punctuation on/off</string>
+    <string name="usage_ice">usage: import</string>
+    <string name="usage_disa">usage: export [pdf/png [no]]</string>
+    <string name="usage_git">usage: go &lt;page no&gt;</string>
+    <string name="usage_sayfa">usage: page &lt;no&gt;/new/delete</string>
+    <string name="usage_bolum">usage: chapter &lt;title&gt;/new &lt;title&gt;</string>
+    <string name="usage_bul">usage: find &lt;text&gt;</string>
+    <string name="usage_degistir">usage: replace &lt;old&gt; &gt; &lt;new&gt;</string>
+    <string name="usage_hizala">usage: align justify/left/center/right</string>
+    <string name="usage_isim">usage: rename &lt;new title&gt;</string>
+    <string name="usage_yazar">usage: author &lt;name&gt;</string>
+    <string name="usage_gonder">usage: send tertap/txt/pdf/png [no]</string>
+    <string name="usage_help">usage: help</string>
+    <plurals name="book_pages">
+        <item quantity="one">book %1$d - 1 page</item>
+        <item quantity="other">book %1$d - %2$d pages</item>
+    </plurals>
+
+    <!-- Intro book: the first item of each page is its chapter title. -->
+    <string-array name="intro_welcome">
+        <item>Welcome to Tertap</item>
+        <item>This book is your sandbox. Change a sentence, add a line. When you stop typing, Tertap saves automatically. You\'ll see Saved in the bar below.</item>
+        <item>Every page is a card that grows as long as you need. +PG opens a new card. Use &lt; PREV and NEXT &gt; to move between cards.</item>
+        <item>Pinch with two fingers to make the text larger or smaller. Words reflow naturally across the screen, keeping your lines clean and balanced. Your book\'s text never changes.</item>
+        <item>The shutters of the small stationery shop across from the station were still pulled down. Spotting the ticket tucked inside the notebook I had pulled from my bag, I thought about the people we might meet along the journey. Maybe I could tell the whole story through the eyes of that quiet passenger staring out the window. As the train approached, I rested the notebook on my knees and wrote the first sentence.</item>
+    </string-array>
+    <string-array name="intro_keys">
+        <item>Keys &amp; Formatting</item>
+        <item>There are two rows of seven keys. # CH opens a centered chapter heading on a new card. ## turns your current paragraph into a subheading. Tap it again to return to body text.</item>
+        <item>Use the alignment key to cycle through justified, left, center, and right alignment. Pressing Enter starts the next paragraph justified again. TAB indents only the first line.</item>
+        <item>Use - to start dialogue. Select a phrase and tap \" to wrap it in quotation marks. The apostrophe \' and ellipsis ... are right next to it. UNDO and REDO step backward and forward through your recent changes.</item>
+        <item>--- inserts a scene divider and moves you to the next line. You can swap this key for GO or &gt;_ from the gear icon in the left drawer.</item>
+    </string-array>
+    <string-array name="intro_commands">
+        <item>Command Center</item>
+        <item>Swipe the bottom key bar to the right. Type a command and submit it from the keyboard. Commands are never added to your book.</item>
+        <item>pause closes the book. finish confirms the book details and locks it. resume reopens it for editing.</item>
+        <item>Use page to pick a card. page 2 jumps to the second card. page delete asks for confirmation. chapter new Return adds a heading. chapter Return jumps to that chapter.</item>
+        <item>size 18 makes the text larger. hyphen on and hyphen off control line-end breaks.</item>
+        <item>rename The Lost Ticket and author Sam Brooks update your book details.</item>
+        <item>new Night Notes creates a book on the Other shelf. shelf new Novels creates a shelf. move &gt; Novels moves the open book, while move Night Notes &gt; Other moves a named book.</item>
+        <item>new Novels &gt; Harbor creates a book on that shelf. Novels&gt; lists its books. Novels &gt; Harbor opens the book. delete Novels &gt; Harbor asks for confirmation before deleting. You can also tap + next to an open shelf in the drawer to add a book.</item>
+        <item>/rain and find rain run the same search. help shows all commands. guide opens this book.</item>
+    </string-array>
+
+    <!-- Command, description and exact prefill (including trailing spaces). -->
+    <string-array name="cmd_books">
+        <item>books</item>
+        <item>List all books</item>
+        <item>books</item>
+    </string-array>
+    <string-array name="cmd_shelves">
+        <item>shelves</item>
+        <item>List all shelves</item>
+        <item>shelves</item>
+    </string-array>
+    <string-array name="cmd_new">
+        <item>new (Title)</item>
+        <item>Create a book on Other shelf</item>
+        <item>"new "</item>
+    </string-array>
+    <string-array name="cmd_open">
+        <item>open (Title)</item>
+        <item>Open a book</item>
+        <item>"open "</item>
+    </string-array>
+    <string-array name="cmd_delete">
+        <item>delete (Title)</item>
+        <item>Delete a book after confirmation</item>
+        <item>"delete "</item>
+    </string-array>
+    <string-array name="cmd_rename">
+        <item>rename (New title)</item>
+        <item>Rename the open book</item>
+        <item>"rename "</item>
+    </string-array>
+    <string-array name="cmd_author">
+        <item>author (Name)</item>
+        <item>Set the author name</item>
+        <item>"author "</item>
+    </string-array>
+    <string-array name="cmd_shelf_new">
+        <item>shelf new (Name)</item>
+        <item>Create a shelf</item>
+        <item>"shelf new "</item>
+    </string-array>
+    <string-array name="cmd_shelf_delete">
+        <item>shelf delete (Name)</item>
+        <item>Delete shelf, move books to Other</item>
+        <item>"shelf delete "</item>
+    </string-array>
+    <string-array name="cmd_shelf_list">
+        <item>(Shelf)&gt;</item>
+        <item>Books on a shelf - Novels&gt;</item>
+        <item>Novels&gt;</item>
+    </string-array>
+    <string-array name="cmd_open_shelf">
+        <item>open (Shelf)&gt;</item>
+        <item>List books on a shelf</item>
+        <item>"open "</item>
+    </string-array>
+    <string-array name="cmd_open_shelf_book">
+        <item>open (Shelf) &gt; (Title)</item>
+        <item>Open a book from a shelf</item>
+        <item>"open "</item>
+    </string-array>
+    <string-array name="cmd_shelf_book">
+        <item>(Shelf) &gt; (Title)</item>
+        <item>Open a book - Novels &gt; Harbor</item>
+        <item>"Novels &gt; "</item>
+    </string-array>
+    <string-array name="cmd_new_on_shelf">
+        <item>new (Shelf) &gt; (Title)</item>
+        <item>Create a book on a shelf</item>
+        <item>"new "</item>
+    </string-array>
+    <string-array name="cmd_delete_on_shelf">
+        <item>delete (Shelf) &gt; (Title)</item>
+        <item>Delete book on shelf after confirmation</item>
+        <item>"delete "</item>
+    </string-array>
+    <string-array name="cmd_move_to">
+        <item>move (Book) &gt; (Shelf)</item>
+        <item>Move book - move Harbor &gt; Poems</item>
+        <item>"move "</item>
+    </string-array>
+    <string-array name="cmd_move_current">
+        <item>move &gt; (Shelf)</item>
+        <item>Move the open book</item>
+        <item>"move &gt; "</item>
+    </string-array>
+    <string-array name="cmd_move">
+        <item>move</item>
+        <item>Choose a shelf for the open book</item>
+        <item>move</item>
+    </string-array>
+    <string-array name="cmd_move_named">
+        <item>move (Book)</item>
+        <item>Choose a shelf for a named book</item>
+        <item>"move "</item>
+    </string-array>
+    <string-array name="cmd_move_page">
+        <item>move (Target)</item>
+        <item>Move current page - UNDO to revert</item>
+        <item>"move "</item>
+    </string-array>
+    <string-array name="cmd_move_between">
+        <item>move (From) (To)</item>
+        <item>Move a specific page - e.g. move 2 5</item>
+        <item>"move "</item>
+    </string-array>
+    <string-array name="cmd_page_list">
+        <item>page</item>
+        <item>Page list</item>
+        <item>page</item>
+    </string-array>
+    <string-array name="cmd_page">
+        <item>page (No)</item>
+        <item>Go to page</item>
+        <item>"page "</item>
+    </string-array>
+    <string-array name="cmd_page_new">
+        <item>page new</item>
+        <item>Add a new page and open it</item>
+        <item>page new</item>
+    </string-array>
+    <string-array name="cmd_page_delete">
+        <item>page delete</item>
+        <item>Delete this page</item>
+        <item>page delete</item>
+    </string-array>
+    <string-array name="cmd_next">
+        <item>next</item>
+        <item>Next page</item>
+        <item>next</item>
+    </string-array>
+    <string-array name="cmd_prev">
+        <item>prev</item>
+        <item>Previous page</item>
+        <item>prev</item>
+    </string-array>
+    <string-array name="cmd_chapters">
+        <item>chapter</item>
+        <item>Chapter list</item>
+        <item>chapter</item>
+    </string-array>
+    <string-array name="cmd_chapter">
+        <item>chapter (Title)</item>
+        <item>Jump to chapter</item>
+        <item>"chapter "</item>
+    </string-array>
+    <string-array name="cmd_chapter_new">
+        <item>chapter new (Title)</item>
+        <item>Add a # heading on this page</item>
+        <item>"chapter new "</item>
+    </string-array>
+    <string-array name="cmd_quick_find">
+        <item>/(Text)</item>
+        <item>Quick find (find shortcut) - e.g. /rain</item>
+        <item>/</item>
+    </string-array>
+    <string-array name="cmd_find">
+        <item>find (Text)</item>
+        <item>Search in book - find again: next match</item>
+        <item>"find "</item>
+    </string-array>
+    <string-array name="cmd_replace">
+        <item>replace (Old) &gt; (New)</item>
+        <item>Replace all occurrences</item>
+        <item>"replace "</item>
+    </string-array>
+    <string-array name="cmd_colors">
+        <item>colors</item>
+        <item>Open color settings</item>
+        <item>colors</item>
+    </string-array>
+    <string-array name="cmd_font">
+        <item>font</item>
+        <item>Preview and choose a font</item>
+        <item>font</item>
+    </string-array>
+    <string-array name="cmd_font_book">
+        <item>font book</item>
+        <item>Book font (Roboto Serif)</item>
+        <item>font book</item>
+    </string-array>
+    <string-array name="cmd_font_plain">
+        <item>font plain</item>
+        <item>Plain terminal font</item>
+        <item>font plain</item>
+    </string-array>
+    <string-array name="cmd_size">
+        <item>size (10-32)</item>
+        <item>Font size (e.g. size 16)</item>
+        <item>"size "</item>
+    </string-array>
+    <string-array name="cmd_align">
+        <item>align justify/left/center/right</item>
+        <item>Paragraph alignment</item>
+        <item>"align "</item>
+    </string-array>
+    <string-array name="cmd_hyphen">
+        <item>hyphen on/off</item>
+        <item>Automatic hyphenation</item>
+        <item>"hyphen "</item>
+    </string-array>
+    <string-array name="cmd_flex">
+        <item>flex on/off</item>
+        <item>Letter flexibility</item>
+        <item>"flex "</item>
+    </string-array>
+    <string-array name="cmd_punctuation">
+        <item>punctuation on/off</item>
+        <item>Smart punctuation</item>
+        <item>"punctuation "</item>
+    </string-array>
+    <string-array name="cmd_language">
+        <item>language</item>
+        <item>Switch app language</item>
+        <item>language</item>
+    </string-array>
+    <string-array name="cmd_words">
+        <item>words (Count)</item>
+        <item>Set word goal - off: words 0</item>
+        <item>"words "</item>
+    </string-array>
+    <string-array name="cmd_focus">
+        <item>focus (Min)</item>
+        <item>Start focus timer (min) - off: focus 0</item>
+        <item>"focus "</item>
+    </string-array>
+    <string-array name="cmd_save">
+        <item>save</item>
+        <item>Save now</item>
+        <item>save</item>
+    </string-array>
+    <string-array name="cmd_send_tertap">
+        <item>send tertap</item>
+        <item>Share (.tertap)</item>
+        <item>send tertap</item>
+    </string-array>
+    <string-array name="cmd_send_txt">
+        <item>send txt</item>
+        <item>Share (plain text .txt)</item>
+        <item>send txt</item>
+    </string-array>
+    <string-array name="cmd_send_pdf">
+        <item>send pdf</item>
+        <item>Share book as A5 PDF</item>
+        <item>send pdf</item>
+    </string-array>
+    <string-array name="cmd_send_png">
+        <item>send png [no]</item>
+        <item>Share 300 DPI A5 page PNG</item>
+        <item>send png</item>
+    </string-array>
+    <string-array name="cmd_import">
+        <item>import</item>
+        <item>Import a .tertap book from file</item>
+        <item>import</item>
+    </string-array>
+    <string-array name="cmd_export">
+        <item>export</item>
+        <item>Save book to device as .tertap</item>
+        <item>export</item>
+    </string-array>
+    <string-array name="cmd_export_pdf">
+        <item>export pdf</item>
+        <item>Save book as A5 PDF</item>
+        <item>export pdf</item>
+    </string-array>
+    <string-array name="cmd_export_png">
+        <item>export png [no]</item>
+        <item>Save 300 DPI A5 page PNG</item>
+        <item>export png</item>
+    </string-array>
+    <string-array name="cmd_guide">
+        <item>guide</item>
+        <item>Open the intro book</item>
+        <item>guide</item>
+    </string-array>
+    <string-array name="cmd_pause">
+        <item>pause</item>
+        <item>Pause session, return to library</item>
+        <item>pause</item>
+    </string-array>
+    <string-array name="cmd_finish">
+        <item>finish</item>
+        <item>Mark book as completed</item>
+        <item>finish</item>
+    </string-array>
+    <string-array name="cmd_resume">
+        <item>resume</item>
+        <item>Reopen completed book for editing</item>
+        <item>resume</item>
+    </string-array>
+    <string-array name="cmd_license">
+        <item>license</item>
+        <item>Licenses and source code</item>
+        <item>license</item>
+    </string-array>
+    <string-array name="cmd_help">
+        <item>help</item>
+        <item>Open this command directory</item>
+        <item>help</item>
+    </string-array>
+    <string-array name="cmd_share_shelf">
+        <item>share shelf</item>
+        <item>Send shelf as ZIP - share shelf 1 pdf</item>
+        <item>"share shelf "</item>
+    </string-array>
+    <string-array name="cmd_share_all">
+        <item>share all shelf</item>
+        <item>Send book titles - share all shelf Other text</item>
+        <item>"share all shelf "</item>
+    </string-array>
+    <string-array name="cmd_share_book">
+        <item>share book</item>
+        <item>Send book - share book 2 txt</item>
+        <item>"share book "</item>
+    </string-array>
+    <string-array name="cmd_share_pages">
+        <item>share pages</item>
+        <item>Send selected pages - share pages 1,3-5 png</item>
+        <item>"share pages "</item>
+    </string-array>
+    <string-array name="cmd_info">
+        <item>info</item>
+        <item>Shelf or book info - info book 1</item>
+        <item>"info "</item>
+    </string-array>
+    <string-array name="cmd_move_pair">
+        <item>move (Book) (Shelf)</item>
+        <item>Move book to shelf - move book 1 shelf 2</item>
+        <item>"move "</item>
+    </string-array>
+    <string-array name="cmd_sv">
+        <item>sv</item>
+        <item>save</item>
+        <item>sv</item>
+    </string-array>
+    <string-array name="cmd_p">
+        <item>p (No)</item>
+        <item>page (No)</item>
+        <item>"p "</item>
+    </string-array>
+    <string-array name="cmd_c">
+        <item>c (Title)</item>
+        <item>chapter (Title)</item>
+        <item>"c "</item>
+    </string-array>
+    <string-array name="cmd_help_shortcut">
+        <item>\?</item>
+        <item>help</item>
+        <item>\?</item>
+    </string-array>
 </resources>

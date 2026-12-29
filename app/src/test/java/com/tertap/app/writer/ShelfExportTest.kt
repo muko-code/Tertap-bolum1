@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 import java.util.zip.ZipFile
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28])
+@Config(qualifiers = "tr", sdk = [28])
 class ShelfExportTest {
     private val controller = Robolectric.buildActivity(TertapActivity::class.java).setup()
     private val export = ShelfExport(controller.get())
@@ -56,6 +56,21 @@ class ShelfExportTest {
             assertEquals(uri, intent.clipData!!.getItemAt(0).uri)
         } finally {
             roots.clear()
+        }
+    }
+
+    @Test @Config(qualifiers = "en-rUS")
+    fun englishShelfAndSelectedPageNames() = runBlocking {
+        val book = Book("..")
+        book.pages.add(Book.Page())
+        val shelf = export.archive("..", listOf(book), Format.TXT)!!
+        assertEquals("Shelf.zip", shelf.name)
+        ZipFile(shelf).use { assertNotNull(it.getEntry("Shelf/Book.txt")) }
+        val pages = export.bookFile(book, Format.PNG, listOf(1, 2))
+        assertEquals("Book-pages.zip", pages.name)
+        ZipFile(pages).use {
+            assertEquals(listOf("Book/", "Book/page-01.png", "Book/page-02.png"),
+                it.entries().asSequence().map { e -> e.name }.toList())
         }
     }
 

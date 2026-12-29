@@ -1,0 +1,45 @@
+TERTAP PRIVACY POLICY
+
+App Name: Tertap
+Developer: MukoSanŞeker
+License: GNU GPLv3 (Open Source)
+Last Updated: December 27, 2026
+
+SUMMARY
+Tertap is a fully offline, ad-free, account-free, open-source writing app. It does not collect, process, store, or share any of your personal data with third parties.
+
+1. DATA COLLECTION AND SHARING
+Tertap does not collect any personal or technical data, including name, email address, location, device ID, advertising ID, usage statistics, analytics, or crash reports.
+- The app has no user accounts, sign-in, or cloud synchronization.
+- It contains no ad networks, third-party analytics tools, or tracking SDKs.
+- Because no data is collected, no data is shared, transferred, or sold to third parties.
+
+2. OFFLINE OPERATION AND LOCAL STORAGE
+All books, pages, shelves, chapter headings, and app settings you create in Tertap are stored solely in your device's local storage. The text you write is never sent to developer servers or any other remote server.
+
+3. USER-INITIATED EXPORT AND SHARING
+When you choose to export or share a PDF, image (PNG), or text file from the app, the file is generated locally on your device and transferred only to the destination or app you choose through Android's system share/file picker. The developer has no access to these operations.
+
+4. DEVICE PERMISSIONS
+Tertap uses only the minimum system capabilities required for basic writing, local saving, and user-initiated export/sharing. It does not request camera, microphone, contacts, location, call log, or background tracking permissions.
+
+5. DATA RETENTION AND DELETION
+You remain in full control of your content. You can permanently delete your data at any time by:
+- Deleting individual books and shelves using the in-app delete commands or UI options,
+- Going to Android Settings > Apps > Tertap > Storage > Clear data,
+- Uninstalling the app from your device (uninstalling deletes all local in-app data; any PDFs or files you exported and saved separately remain under your control).
+
+6. CHILDREN'S PRIVACY
+Because Tertap does not collect personal data from any user, it does not collect, store, or share any personal information from children under 13 (or under the applicable digital age of consent in your country).
+
+7. OPEN-SOURCE TRANSPARENCY
+Tertap is developed as open-source software under the GNU General Public License v3 (GPLv3). You can verify directly from the source code that the app collects no data and works offline:
+https://github.com/muko-code/Tertap-bolum1
+
+8. POLICY CHANGES AND CONTACT
+If the app's approach to data handling changes in future versions, this privacy policy will be updated and the new date will appear at the top of the page.
+
+If you have any questions about this privacy policy or the app, you can contact us:
+- Email: muko@sanseker.net
+- GitHub Repository: https://github.com/muko-code/Tertap-bolum1
+- Web Policy Page (TR / EN): https://muko-code.github.io/Tertap-bolum1/

@@ -1,5 +1,6 @@
 package com.tertap.app.writer;
 
+import com.tertap.app.R;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -10,8 +11,8 @@ import android.widget.*;
 import java.util.Locale;
 
 final class ColorsDialog {
-    private static final String[] LABELS = {"Sayfa arka planı", "Sayfa yazısı", "Menü rengi",
-        "Klavye üstü bar rengi", "Bar ve menü yazıları", "Vurgu ve ayraç rengi"};
+    private static final int[] LABELS = {R.string.page_background, R.string.page_text, R.string.menu_color,
+        R.string.toolbar_color, R.string.menu_text, R.string.accent_color};
     private final WriterActivity owner;
     private final EditText[] fields = new EditText[LABELS.length];
     private final GradientDrawable[] samples = new GradientDrawable[LABELS.length];
@@ -26,7 +27,7 @@ final class ColorsDialog {
         box.addView(buttons, -1, -2);
         for (boolean white : new boolean[]{false, true}) {
             Button preset = new Button(box.getContext());
-            preset.setText(white ? "BEYAZ" : "VARSAYILAN");
+            preset.setText(white ? owner.getString(R.string.preset_light) : owner.getString(R.string.preset_default));
             FontScaleGuard.fitAction(preset);
             preset.setOnClickListener(v -> {
                 owner.colors.preset(white);
@@ -40,8 +41,8 @@ final class ColorsDialog {
         for (int i = 0; i < LABELS.length; i++) addRow(list, i);
         box.addView(owner.scroll(list), new LinearLayout.LayoutParams(-1, -2, 1));
         refreshFields();
-        AlertDialog dialog = owner.dialog("Renkler").setView(box)
-            .setPositiveButton("Tamam", null).create();
+        AlertDialog dialog = owner.dialog(owner.getString(R.string.colors)).setView(box)
+            .setPositiveButton(owner.getString(R.string.ok), null).create();
         dialog.setOnDismissListener(d -> owner.hideKeyboard());
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE |
             WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
@@ -62,7 +63,7 @@ final class ColorsDialog {
         LinearLayout row = new LinearLayout(list.getContext());
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(owner.dp(52));
-        TextView name = owner.library.label(LABELS[i], 13);
+        TextView name = owner.library.label(owner.getString(LABELS[i]), 13);
         name.setPadding(0, owner.dp(4), owner.dp(4), owner.dp(4));
         row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
 

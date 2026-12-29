@@ -231,7 +231,7 @@ final class WriterBar extends PagerAdapter {
         feedbackView.setVisibility(View.GONE);
         suggestionRow.removeAllViews();
         java.util.List<TertapCommandRegistry.Entry> hits =
-            TertapCommandRegistry.suggest(text, SUGGESTION_MAX);
+            owner.commands.suggest(text, SUGGESTION_MAX);
         if (hits.isEmpty()) {
             suggestionArea.setVisibility(View.GONE);
             return;
@@ -340,16 +340,16 @@ final class WriterBar extends PagerAdapter {
         alignment.setSelected(p != null);
         alignment.setBackgroundColor(p == null ? owner.colors.bar(0xff000000) : owner.colors.accent(0xff262626));
         switch (mode) {
-            case L: icon(R.drawable.align_l, "Sola yaslı"); break;
-            case C: icon(R.drawable.align_c, "Ortalanmış"); break;
-            case R: icon(R.drawable.align_r, "Sağa yaslı"); break;
-            default: icon(R.drawable.align_j, "İki yana yaslı");
+            case L: icon(R.drawable.align_l, owner.getString(R.string.align_left)); break;
+            case C: icon(R.drawable.align_c, owner.getString(R.string.align_center)); break;
+            case R: icon(R.drawable.align_r, owner.getString(R.string.align_right)); break;
+            default: icon(R.drawable.align_j, owner.getString(R.string.align_justify));
         }
     }
 
     private void icon(int id, String label) {
         alignment.setImageResource(id);
-        alignment.setContentDescription("Hizalama, " + label);
+        alignment.setContentDescription(label);
     }
 
     /**
@@ -360,11 +360,11 @@ final class WriterBar extends PagerAdapter {
         android.text.SpannableStringBuilder hint = new android.text.SpannableStringBuilder();
         int muted = owner.colors.label(0xFF55524C);
         int flags = android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
-        hint.append("Rehber için ");
-        int start = hint.length();
-        hint.append("rehber");
-        int end = hint.length();
-        hint.append(" yaz...");
+        String command = owner.getString(R.string.help_keyword);
+        hint.append(owner.getString(R.string.command_hint));
+        int start = hint.toString().indexOf(command);
+        if (start < 0) return hint;
+        int end = start + command.length();
         hint.setSpan(new android.text.style.ForegroundColorSpan(muted), 0, start, flags);
         hint.setSpan(new android.text.style.BackgroundColorSpan(owner.colors.accent(0xFF161614)), start, end, flags);
         hint.setSpan(new android.text.style.ForegroundColorSpan(owner.colors.label(0xFFE5E2DC)), start, end, flags);

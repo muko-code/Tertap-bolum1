@@ -32,6 +32,13 @@ android {
         validateVersionName(versionName)
     }
 
+    // Keep manual language switching available offline on Play installs.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     buildTypes {
         release {
             // Local R8 smoke tests only. Normal release builds keep their signing settings.

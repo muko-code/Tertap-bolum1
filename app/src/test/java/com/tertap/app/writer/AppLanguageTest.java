@@ -1,0 +1,151 @@
+package com.tertap.app.writer;
+
+import android.app.AlertDialog;
+import android.os.Looper;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import com.tertap.app.R;
+import com.tertap.app.TertapActivity;
+import java.util.Locale;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
+
+import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 28, qualifiers = "en-rUS")
+public class AppLanguageTest {
+    private ActivityController<TertapActivity> controller;
+
+    @Before public void start() {
+        RuntimeEnvironment.getApplication().getSharedPreferences("writer", 0).edit().clear().commit();
+        controller = Robolectric.buildActivity(TertapActivity.class).setup();
+    }
+
+    @After public void stop() {
+        controller.pause().stop().destroy();
+    }
+
+    private LinearLayout dialogRows() {
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(dialog.isShowing());
+        return (LinearLayout) ((ScrollView) shadowOf(dialog).getView()).getChildAt(0);
+    }
+
+    private WriterActivity choose(String command, int index, String... labels) {
+        WriterActivity owner = controller.get();
+        assertTrue(owner.command(command));
+        LinearLayout list = dialogRows();
+        assertEquals(5, list.getChildCount());
+        for (int i = 0; i < labels.length; i++) {
+            assertEquals(labels[i], ((TextView) list.getChildAt(i * 2)).getText().toString());
+        }
+        list.getChildAt(index * 2).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        return controller.get();
+    }
+
+    @Test public void switchesBothWaysWithoutChangingTheOpenBookOrHyphenationPreference() {
+        WriterActivity owner = controller.get();
+        assertEquals("Tertap Guide", owner.book.title);
+        assertTrue(owner.command("yeni İzmir"));
+        String id = owner.book.id;
+        assertTrue(owner.command("hyphen on"));
+        assertFalse(owner.editorView.getHyphenationEnabled());
+        WriterActivity tr = choose("dil", 1, "[ACTIVE] System", "Türkçe", "English");
+        assertEquals("tr", tr.prefs.getString(AppLanguage.KEY, ""));
+        assertEquals("Dil", tr.getString(R.string.language));
+        assertEquals(id, tr.book.id);
+        assertTrue(tr.editorView.getHyphenationEnabled());
+        assertTrue(tr.command("page new"));
+        assertEquals(2, tr.book.pages.size());
+        assertEquals("dil", tr.commands.entries().get(42).fill);
+        WriterActivity en = choose("lang", 2, "Sistem", "[SECILI] Türkçe", "English");
+        assertEquals("en", en.prefs.getString(AppLanguage.KEY, ""));
+        assertEquals("Language", en.getString(R.string.language));
+        assertFalse(en.editorView.getHyphenationEnabled());
+        assertEquals(id, en.book.id);
+        assertEquals(2, en.book.pages.size());
+        WriterActivity system = choose("language", 0, "System", "Türkçe", "[ACTIVE] English");
+        assertEquals("system", system.prefs.getString(AppLanguage.KEY, ""));
+        assertEquals(Locale.US, AppLanguage.locale(system));
+    }
+
+    @Test public void englishArgumentsAndConfirmationWorkWithTurkishAliases() {
+        WriterActivity en = controller.get();
+        assertTrue(en.command("shelf new Short Stories"));
+        assertTrue(en.command("new Short Stories > Harbor"));
+        assertTrue(en.command("p new"));
+        assertTrue(en.command("c new Sailing"));
+        assertTrue(en.command("align center"));
+        assertTrue(en.command("font plain"));
+        assertEquals(com.tertap.core.typography.FontMode.TERMINAL, en.fontMode);
+        assertTrue(en.command("font book"));
+        assertEquals(com.tertap.core.typography.FontMode.BOOK, en.fontMode);
+        assertTrue(en.command("sil Short Stories > Harbor"));
+        assertEquals("To confirm: delete Short Stories > Harbor confirm", en.lastFeedback());
+        assertTrue(en.command("delete Short Stories > Harbor confirm"));
+        assertFalse(en.library.hasTitle("Harbor"));
+        assertFalse(en.command("open Missing > Harbor"));
+        assertEquals("Shelf Missing not found - run 'shelf new Missing' first", en.lastFeedback());
+    }
+
+    @Test public void englishReferenceKeywordsDoNotTruncateBookOrShelfNames() {
+        WriterActivity owner = controller.get();
+        assertTrue(owner.command("shelf new Shelf Stories"));
+        assertTrue(owner.command("new Book of Water"));
+        assertTrue(owner.command("move Book of Water > Shelf Stories"));
+        assertEquals("Shelf Stories", owner.library.shelves.name(owner.library.shelves.shelfOf(owner.book)));
+    }
+
+    @Test @Config(qualifiers = "fr-rFR")
+    public void nonTurkishSystemUsesEnglishDirectoryAndEnglishPolicy() throws Exception {
+        WriterActivity owner = controller.get();
+        assertEquals(Locale.US, AppLanguage.locale(owner));
+        assertEquals("Tertap Guide", owner.book.title);
+        assertEquals("new ", owner.commands.entries().get(2).fill);
+        assertEquals("language", owner.commands.entries().get(42).fill);
+        assertEquals("?", owner.commands.entries().get(69).display);
+        assertFalse(owner.command("boyut 5"));
+        assertEquals("usage: size <10-32>", owner.lastFeedback());
+        owner.findViewById(R.id.settings_button).performClick();
+        LinearLayout settings = dialogRows();
+        settings.getChildAt(settings.getChildCount() - 1).performClick();
+        TextView body = (TextView) dialogRows().getChildAt(0);
+        try (java.util.Scanner scanner = new java.util.Scanner(
+                owner.getAssets().open("privacy_policy_en.txt"), "UTF-8")) {
+            assertEquals(scanner.useDelimiter("\\A").next(), body.getText().toString());
+        }
+    }
+
+    @Test @Config(qualifiers = "tr")
+    public void turkishSystemAcceptsEnglishCommandsAndEnglishOverridePersists() {
+        WriterActivity tr = controller.get();
+        assertEquals("Tertap Rehberi", tr.book.title);
+        assertTrue(tr.command("shelf new Novels"));
+        assertTrue(tr.command("new Novels > Harbor"));
+        assertEquals("Harbor", tr.book.title);
+        assertTrue(tr.command("move > Other"));
+        assertTrue(tr.command("open Diğer > Harbor"));
+        assertTrue(tr.command("sv"));
+        choose("language", 2, "[SECILI] Sistem", "Türkçe", "English");
+        controller.recreate();
+        WriterActivity en = controller.get();
+        assertEquals(Locale.US, AppLanguage.locale(en));
+        assertEquals("Harbor", en.book.title);
+        assertTrue(en.command("kılavuz"));
+        assertEquals("Tertap Guide", en.book.title);
+        assertTrue(en.command("rehber"));
+        assertEquals("~/help", en.activeGuideSheet.titleView().getText().toString());
+    }
+}

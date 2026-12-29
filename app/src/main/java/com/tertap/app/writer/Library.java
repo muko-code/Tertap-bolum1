@@ -22,23 +22,23 @@ final class Library {
     Library(WriterActivity owner, BookStore store) {
         this.owner = owner;
         this.store = store;
-        shelves = new Shelves(owner.prefs);
+        shelves = new Shelves(owner);
         List<String> errors = new ArrayList<>();
         List<String> recovered = new ArrayList<>();
         books = store.load(errors, recovered);
-        if (!recovered.isEmpty()) owner.note(recovered.size() + " kitap yedekten (.bak) kurtarıldı.");
-        if (!errors.isEmpty()) owner.note(errors.size() + " kitap okunamadı. Dosyalar korundu.");
+        if (!recovered.isEmpty()) owner.note(owner.getString(R.string.recovered, recovered.size()));
+        if (!errors.isEmpty()) owner.note(owner.getString(R.string.unreadable, errors.size()));
         drawer = owner.findViewById(R.id.terminal_sessions_list);
         desk = new LinearLayout(owner);
         desk.setOrientation(LinearLayout.VERTICAL);
         int pad = owner.dp(16);
         desk.setPadding(pad, pad, pad, 0);
-        desk.addView(label("~/tertap - Kitaplık", 18));
-        TextView create = label("+ YENİ KİTAP", 16);
+        desk.addView(label(owner.getString(R.string.library_title), 18));
+        TextView create = label(owner.getString(R.string.create_book), 16);
         create.setTextColor(Color.WHITE);
         create.setOnClickListener(v -> metadata(null, false));
         desk.addView(create, -1, -2);
-        TextView importBtn = label("+ İÇE AKTAR (.tertap)", 14);
+        TextView importBtn = label(owner.getString(R.string.import_book), 14);
         importBtn.setTextColor(0xffcccccc);
         importBtn.setOnClickListener(v -> owner.requestImportDocument());
         desk.addView(importBtn, -1, -2);
@@ -161,8 +161,8 @@ final class Library {
     }
 
     Book guide() {
-        for (Book book : books) if (Guide.TITLE.equals(book.title)) return book;
-        Book book = Guide.create();
+        for (Book book : books) if (owner.getString(R.string.intro_title).equals(book.title)) return book;
+        Book book = Guide.create(owner);
         if (!owner.saves.save(book)) return null;
         books.add(book);
         owner.prefs.edit().putBoolean("guideSeen", true).apply();
@@ -203,7 +203,7 @@ final class Library {
                     Paragraph p = lines.get(j);
                     if (p.type != Type.H1) continue;
                     title.chapters++;
-                    if (show) visibleBooks.add(new Entry(b, "|- " + p.text + "  s." + (i + 1), i, j));
+                    if (show) visibleBooks.add(new Entry(b, owner.getString(R.string.drawer_chapter, p.text, i + 1), i, j));
                 }
             }
         }
@@ -221,7 +221,7 @@ final class Library {
     }
 
     private void populate(ListView list, List<Entry> data) {
-        if (data.isEmpty()) data.add(new Entry(null, "İlk kitabınızı oluşturun.", -1, 0));
+        if (data.isEmpty()) data.add(new Entry(null, owner.getString(R.string.first_book), -1, 0));
         int first = list.getFirstVisiblePosition();
         int top = list.getChildCount() == 0 ? 0 : list.getChildAt(0).getTop();
         list.setAdapter(new ArrayAdapter<Entry>(owner, R.layout.item_terminal_sessions_list, data) {
@@ -244,8 +244,10 @@ final class Library {
                     tag.setVisibility(chapter ? View.GONE : View.VISIBLE);
                     if (!chapter) {
                         tag.setTextColor(ColorUtils.setAlphaComponent(ink, 155));
-                        tag.setText(entry.shelfId != null ? "raf " + entry.number :
-                            "kitap " + entry.number + " - " + entry.book.pages.size() + " sayfa");
+                        tag.setText(entry.shelfId != null
+                            ? owner.getString(R.string.shelf_number, entry.number)
+                            : owner.getResources().getQuantityString(R.plurals.book_pages,
+                                entry.book.pages.size(), entry.number, entry.book.pages.size()));
                     }
                 }
                 text.setTypeface(Typeface.MONOSPACE, chapter ? Typeface.NORMAL : Typeface.BOLD);
@@ -269,7 +271,7 @@ final class Library {
                 if (chapters) {
                     boolean open = expanded.contains(entry.book.id);
                     toggle.setText((open ? "v " : "- ") + entry.chapters);
-                    toggle.setContentDescription(entry.chapters + (open ? " bölümü kapat" : " bölümü göster"));
+                    toggle.setContentDescription(owner.getString(open ? R.string.collapse_chapters : R.string.show_chapters, entry.chapters));
                     toggle.setOnClickListener(v -> {
                         if (open) expanded.remove(entry.book.id);
                         else expanded.add(entry.book.id);
@@ -301,8 +303,8 @@ final class Library {
             Book book = entry.book;
             if (book == null) return false;
             boolean done = book.status == Status.COMPLETED;
-            String[] options = {"Künye düzenle (Ad/Yazar)", done ? "Devam et" : "Bitir",
-                "Paylaş (.tertap)", "Dışa aktar (.tertap)", "Sil"};
+            String[] options = {owner.getString(R.string.edit_author), done ? owner.getString(R.string.resume) : owner.getString(R.string.finish),
+                owner.getString(R.string.share_document), owner.getString(R.string.export_document), owner.getString(R.string.delete)};
             owner.dialog(book.title).setAdapter(new ArrayAdapter<String>(owner, android.R.layout.simple_list_item_1, options) {
                 @Override public View getView(int index, View old, ViewGroup parent) {
                     return label(options[index], 14);
@@ -316,9 +318,9 @@ final class Library {
                     owner.shareTertap(book);
                 } else if (choice == 3) {
                     owner.requestExportDocument(book);
-                } else owner.confirm(book.title + " silinsin mi?", () -> {
+                } else owner.confirm(owner.getString(R.string.confirm_title, book.title), () -> {
                     if (!owner.saves.flush()) return;
-                    if (!deleteBook(book)) { owner.note("Silinemedi"); return; }
+                    if (!deleteBook(book)) { owner.note(owner.getString(R.string.delete_failed)); return; }
                     if (owner.book == book) owner.desk();
                 });
             }).show();
@@ -369,10 +371,10 @@ final class Library {
     private void newShelf() {
         owner.drawerPanel.close();
         LinearLayout form = owner.form();
-        EditText name = owner.field(form, "Raf adı", "");
+        EditText name = owner.field(form, owner.getString(R.string.shelf_name), "");
         AlertDialog dialog = owner.dialog(owner.getString(R.string.action_new_shelf))
-            .setView(owner.scroll(form)).setPositiveButton("Kaydet", null)
-            .setNegativeButton("İptal", null).create();
+            .setView(owner.scroll(form)).setPositiveButton(owner.getString(R.string.save), null)
+            .setNegativeButton(owner.getString(R.string.cancel), null).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (!owner.command("raf yeni " + name.getText().toString().trim())) {
@@ -399,14 +401,14 @@ final class Library {
         owner.drawer.closeDrawers();
         boolean create = book == null;
         LinearLayout form = owner.form();
-        EditText title = owner.field(form, "Kitap Adı", create ? "" : book.title);
-        EditText author = owner.field(form, "Yazar Adı", create ?
+        EditText title = owner.field(form, owner.getString(R.string.book_title), create ? "" : book.title);
+        EditText author = owner.field(form, owner.getString(R.string.author_name), create ?
             owner.prefs.getString("defaultAuthor", "") : book.author);
         title.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
         author.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
-        AlertDialog dialog = owner.dialog(create ? "YENİ KİTAP" : finish ? "Kitabı Bitir (Künye)" : "Künye düzenle")
-            .setView(owner.scroll(form)).setPositiveButton(finish ? "Bitir" : "Kaydet", null)
-            .setNegativeButton("İptal", null).create();
+        AlertDialog dialog = owner.dialog(create ? owner.getString(R.string.new_book) : finish ? owner.getString(R.string.finish_details) : owner.getString(R.string.edit_details))
+            .setView(owner.scroll(form)).setPositiveButton(finish ? owner.getString(R.string.finish) : owner.getString(R.string.save), null)
+            .setNegativeButton(owner.getString(R.string.cancel), null).create();
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE |
             WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         dialog.show();
@@ -414,7 +416,7 @@ final class Library {
         title.selectAll();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name = title.getText().toString().trim();
-            if (name.isEmpty()) { title.setError("Kitap adı gerekli"); return; }
+            if (name.isEmpty()) { title.setError(owner.getString(R.string.title_required)); return; }
             if (!owner.saves.flush()) return;
             Book target = create ? new Book(name) : book;
             if (!update(target, name, author.getText().toString().trim(), finish)) return;

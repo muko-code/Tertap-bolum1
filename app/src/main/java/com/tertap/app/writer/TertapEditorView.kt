@@ -275,8 +275,7 @@ class TertapEditorView @JvmOverloads constructor(
         isClickable = true
         isLongClickable = true
         setBackgroundColor(TertapTypography.AMOLED_BACKGROUND_ARGB)
-        documentLayout.hyphenator = loadTurkishHyphenator(context)
-        documentLayout.hyphenationEnabled = true
+        setInitialHyphenation()
         documentLayout.rebuildAll(imeController.document, activeMeasurer)
     }
 
@@ -349,7 +348,15 @@ class TertapEditorView @JvmOverloads constructor(
         rebuildLayoutForCurrentDocument(preserveScroll = true)
     }
 
-    fun setHyphenationEnabled(enabled: Boolean) {
+    private fun setInitialHyphenation() {
+        documentLayout.hyphenationEnabled = AppLanguage.isTurkish(context)
+        if (documentLayout.hyphenationEnabled) {
+            documentLayout.hyphenator = loadTurkishHyphenator(context)
+        }
+    }
+
+    fun setHyphenationEnabled(requested: Boolean) {
+        val enabled = requested && AppLanguage.isTurkish(context)
         if (enabled && documentLayout.hyphenator == null) {
             documentLayout.hyphenator = loadTurkishHyphenator(context)
         }

@@ -16,7 +16,7 @@ import static org.junit.Assert.*;
 import static com.tertap.app.writer.Book.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 28)
+@Config(qualifiers = "tr", sdk = 28)
 public class WriterTest {
     private ActivityController<TertapActivity> controller;
     private WriterActivity activity;
@@ -280,7 +280,7 @@ public class WriterTest {
         assertTrue(activity.command("raf yeni Roman"));
         Book second = activity.library.createBook("Ada");
         assertEquals(Shelves.OTHER, shelves.shelfOf(second));
-        Shelves restored = new Shelves(activity.prefs);
+        Shelves restored = new Shelves(activity);
         assertEquals(id, restored.open);
         assertEquals(id, restored.shelfOf(first));
         assertEquals(3, list.getCount());
@@ -294,7 +294,7 @@ public class WriterTest {
         assertEquals(Shelves.OTHER, shelves.open);
         assertEquals(4, list.getCount());
         assertTrue(activity.command("raf sil oyku dizisi"));
-        assertEquals(Shelves.OTHER, new Shelves(activity.prefs).shelfOf(first));
+        assertEquals(Shelves.OTHER, new Shelves(activity).shelfOf(first));
         assertSame(first, activity.library.find(first.id));
         assertFalse(activity.command("raf sil diger"));
         assertTrue(activity.command("taşı > Roman"));

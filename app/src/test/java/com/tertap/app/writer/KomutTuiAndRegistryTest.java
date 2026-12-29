@@ -19,7 +19,7 @@ import org.robolectric.shadows.ShadowToast;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 28)
+@Config(qualifiers = "tr", sdk = 28)
 public class KomutTuiAndRegistryTest {
     private ActivityController<TertapActivity> controller;
     private WriterActivity activity;
@@ -159,7 +159,7 @@ public class KomutTuiAndRegistryTest {
         assertEquals(View.GONE, activity.bar.suggestionArea.getVisibility());
 
         // Turkish/ASCII normalized suggestions (max 5).
-        List<TertapCommandRegistry.Entry> hits = TertapCommandRegistry.suggest("bol", 5);
+        List<TertapCommandRegistry.Entry> hits = activity.commands.suggest("bol", 5);
         assertFalse(hits.isEmpty());
         assertTrue(hits.size() <= 5);
         assertEquals("bölüm", hits.get(0).display);

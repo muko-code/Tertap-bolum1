@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 28)
+@Config(qualifiers = "tr", sdk = 28)
 public class LayerThreeEditorViewTest {
     private ActivityController<TertapActivity> controller;
     private WriterActivity activity;

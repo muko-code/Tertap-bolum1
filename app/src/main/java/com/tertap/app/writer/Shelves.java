@@ -1,5 +1,7 @@
 package com.tertap.app.writer;
 
+import com.tertap.app.R;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 import java.util.*;
@@ -13,8 +15,11 @@ final class Shelves {
     private final LinkedHashMap<String, String> names = new LinkedHashMap<>();
     String open;
 
-    Shelves(SharedPreferences prefs) {
-        this.prefs = prefs;
+    private final String otherLabel;
+
+    Shelves(Context context) {
+        prefs = context.getSharedPreferences("writer", Context.MODE_PRIVATE);
+        otherLabel = context.getString(R.string.other);
         for (String id : prefs.getString(ORDER, "").split(",")) {
             String name = prefs.getString("shelfName:" + id, null);
             if (name != null) names.put(id, name);
@@ -29,11 +34,12 @@ final class Shelves {
     }
 
     String name(String id) {
-        return OTHER.equals(id) ? "Diğer" : names.get(id);
+        return OTHER.equals(id) ? otherLabel : names.get(id);
     }
 
     String find(String name) {
         String key = WriterActivity.normalize(name);
+        if (key.equals("diger") || key.equals("other")) return OTHER;
         for (String id : ids()) {
             if (WriterActivity.normalize(name(id)).equals(key)) return id;
         }
