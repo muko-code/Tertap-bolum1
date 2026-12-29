@@ -126,9 +126,12 @@ public class CommandEngineAndDefaultsTest {
         assertEquals(View.VISIBLE, activity.bar.hintOverlay.getVisibility());
 
         android.text.Spanned spanned = (android.text.Spanned) activity.bar.hintOverlay.getText();
-        WriterBar.PillSpan[] pills = spanned.getSpans(0, spanned.length(), WriterBar.PillSpan.class);
-        assertEquals(1, pills.length);
-        assertEquals("Hint pill corners must be sharp 0dp", 0f, pills[0].radiusDp, 0.001f);
+        android.text.style.BackgroundColorSpan[] highlights = spanned.getSpans(
+            0, spanned.length(), android.text.style.BackgroundColorSpan.class);
+        assertEquals(1, highlights.length);
+        assertEquals("rehber", spanned.subSequence(spanned.getSpanStart(highlights[0]),
+            spanned.getSpanEnd(highlights[0])).toString());
+        assertEquals(0, spanned.getSpans(0, spanned.length(), android.text.style.ReplacementSpan.class).length);
 
         // Hint hides immediately as soon as user starts typing.
         activity.bar.input.setText("r");

@@ -27,6 +27,7 @@ final class ColorsDialog {
         for (boolean white : new boolean[]{false, true}) {
             Button preset = new Button(box.getContext());
             preset.setText(white ? "BEYAZ" : "VARSAYILAN");
+            FontScaleGuard.fitAction(preset);
             preset.setOnClickListener(v -> {
                 owner.colors.preset(white);
                 refreshFields();

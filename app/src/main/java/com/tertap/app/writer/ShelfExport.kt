@@ -17,6 +17,7 @@ import java.util.zip.ZipOutputStream
 internal class ShelfExport(owner: WriterActivity) {
     private val context = owner.applicationContext
     private val store = owner.store
+    private val face = owner.fonts.face
     private val font = owner.fontMode
     private val hyphens = owner.hyphens
     private val flex = owner.letterFlex
@@ -90,7 +91,7 @@ internal class ShelfExport(owner: WriterActivity) {
         }
     }
 
-    private val renderer by lazy { A5PageRenderer(context) }
+    private val renderer by lazy { A5PageRenderer(context, face) }
 
     private fun snapshot(book: Book) = WriterActivity.printSnapshot(book, hyphens, flex)
 

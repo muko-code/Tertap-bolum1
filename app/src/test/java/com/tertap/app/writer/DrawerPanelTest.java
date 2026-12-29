@@ -96,7 +96,7 @@ public class DrawerPanelTest {
 
     @Test public void labelsInfoAndBack() {
         assertNotNull(find(row(0), "raf 1"));
-        assertNotNull(find(row(1), "kitap 1 · 1 sayfa"));
+        assertNotNull(find(row(1), "kitap 1 - 1 sayfa"));
         select(1);
         ViewGroup.LayoutParams bounds = panel.getLayoutParams();
         tap("BİLGİ");
@@ -117,7 +117,7 @@ public class DrawerPanelTest {
         assertNull(find(panel, "YENİDEN ADLANDIR"));
         tap("BİLGİ");
         assertNotNull(find(panel, "Diğer"));
-        tap("← GERİ");
+        tap("<- GERİ");
         tap("TAM KAPAT");
         assertFalse(panel.isOpen());
         select(0);
@@ -131,7 +131,7 @@ public class DrawerPanelTest {
         tap("TÜM RAFI PAYLAŞ (.ZIP)");
         for (String label : new String[]{"FORMAT SEÇ", ".TERTAP", ".TXT", ".PDF", ".PNG"})
             assertNotNull(find(panel, label));
-        tap("← GERİ");
+        tap("<- GERİ");
         assertNotNull(find(panel, "İSİMLERİ METİN PAYLAŞ"));
         a.getOnBackPressedDispatcher().onBackPressed();
         assertNotNull(find(panel, "BİLGİ"));
@@ -189,7 +189,7 @@ public class DrawerPanelTest {
         tap("PAYLAŞ");
         tap("KİTABI PAYLAŞ");
         assertNotNull(find(panel, ".TERTAP"));
-        tap("← GERİ");
+        tap("<- GERİ");
         tap("SAYFALARI PAYLAŞ");
         assertNull(find(panel, ".TERTAP"));
         tap(".PDF");
@@ -198,15 +198,15 @@ public class DrawerPanelTest {
         assertFalse(find(panel, "GÖNDER (0)").isEnabled());
         tap("3"); tap("EKLE");
         assertNotNull(find(panel, "Sayfa aralık dışında"));
-        tap("C"); tap("2"); tap("0"); tap("⌫");
+        tap("C"); tap("2"); tap("0"); tap("<-");
         assertNotNull(find(panel, "Girilen: 2 / 2"));
         tap("EKLE"); tap("2"); tap("EKLE");
         assertNotNull(find(panel, "Zaten eklendi"));
         tap("C"); tap("1"); tap("EKLE");
         assertTrue(find(panel, "GÖNDER (2)").isEnabled());
-        tap("2×");
-        assertNull(find(panel, "2×"));
-        assertNotNull(find(panel, "1×"));
+        tap("2 x");
+        assertNull(find(panel, "2 x"));
+        assertNotNull(find(panel, "1 x"));
         assertSame(panel, find(panel, "TAM KAPAT").getParent());
         a.getOnBackPressedDispatcher().onBackPressed();
         assertNotNull(find(panel, ".TXT"));

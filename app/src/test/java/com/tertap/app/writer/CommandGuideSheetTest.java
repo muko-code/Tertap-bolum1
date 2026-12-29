@@ -71,11 +71,11 @@ public class CommandGuideSheetTest {
         // Initially: Kitaplar (0) is open, sections 1..5 are closed.
         assertTrue(sheet.isSectionExpanded(0));
         assertEquals(View.VISIBLE, sheet.sectionBodyView(0).getVisibility());
-        assertEquals("▾ ", sheet.sectionChevronView(0).getText().toString());
+        assertEquals("v ", sheet.sectionChevronView(0).getText().toString());
         for (int i = 1; i < sheet.sectionCount(); i++) {
             assertFalse("Section " + i + " should start collapsed", sheet.isSectionExpanded(i));
             assertEquals(View.GONE, sheet.sectionBodyView(i).getVisibility());
-            assertEquals("▸ ", sheet.sectionChevronView(i).getText().toString());
+            assertEquals("- ", sheet.sectionChevronView(i).getText().toString());
         }
 
         // Open section 1 (Sayfa & Bölüm) -> section 0 stays open too (multi-open supported).
@@ -83,13 +83,13 @@ public class CommandGuideSheetTest {
         assertTrue(sheet.isSectionExpanded(0));
         assertTrue(sheet.isSectionExpanded(1));
         assertEquals(View.VISIBLE, sheet.sectionBodyView(1).getVisibility());
-        assertEquals("▾ ", sheet.sectionChevronView(1).getText().toString());
+        assertEquals("v ", sheet.sectionChevronView(1).getText().toString());
 
         // Collapse section 0 (Kitaplar).
         sheet.sectionHeaderView(0).performClick();
         assertFalse(sheet.isSectionExpanded(0));
         assertEquals(View.GONE, sheet.sectionBodyView(0).getVisibility());
-        assertEquals("▸ ", sheet.sectionChevronView(0).getText().toString());
+        assertEquals("- ", sheet.sectionChevronView(0).getText().toString());
 
         // Open section 5 (Kısayollar) and verify tips are non-clickable info rows.
         sheet.sectionHeaderView(5).performClick();
@@ -245,7 +245,7 @@ public class CommandGuideSheetTest {
         assertEquals("PAYLAŞIM", sheet.section(4).category.label);
         assertEquals(6, sheet.section(4).entries.size());
         for (TertapCommandRegistry.Entry entry : sheet.section(4).entries) {
-            assertTrue(entry.description.contains(" · "));
+            assertTrue(entry.description.contains(" - "));
             assertNotNull(sheet.commandRowView(entry.display));
         }
         String tip = ((android.widget.TextView)sheet.tipRowViews().get(0)).getText().toString();

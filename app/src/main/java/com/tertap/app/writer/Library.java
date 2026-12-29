@@ -33,7 +33,7 @@ final class Library {
         desk.setOrientation(LinearLayout.VERTICAL);
         int pad = owner.dp(16);
         desk.setPadding(pad, pad, pad, 0);
-        desk.addView(label("~/tertap · Kitaplık", 18));
+        desk.addView(label("~/tertap - Kitaplık", 18));
         TextView create = label("+ YENİ KİTAP", 16);
         create.setTextColor(Color.WHITE);
         create.setOnClickListener(v -> metadata(null, false));
@@ -190,10 +190,10 @@ final class Library {
         List<Entry> visibleBooks = new ArrayList<>();
         for (Book b : books) {
             Entry title = new Entry(b, "[" + (titles.size() + 1) + "] " +
-                (b.status == Status.COMPLETED ? "✓ " : "") + b.title, -1, 0);
+                (b.status == Status.COMPLETED ? "[x] " : "") + b.title, -1, 0);
             titles.add(title);
             if (!shelves.shelfOf(b).equals(shelves.open)) continue;
-            title = new Entry(b, (b.status == Status.COMPLETED ? "✓ " : "") + b.title, -1, 0);
+            title = new Entry(b, (b.status == Status.COMPLETED ? "[x] " : "") + b.title, -1, 0);
             title.number = titles.size();
             visibleBooks.add(title);
             boolean show = expanded.contains(b.id);
@@ -203,14 +203,14 @@ final class Library {
                     Paragraph p = lines.get(j);
                     if (p.type != Type.H1) continue;
                     title.chapters++;
-                    if (show) visibleBooks.add(new Entry(b, "├─ " + p.text + "  s." + (i + 1), i, j));
+                    if (show) visibleBooks.add(new Entry(b, "|- " + p.text + "  s." + (i + 1), i, j));
                 }
             }
         }
         int shelfNumber = 0;
         for (String id : shelves.ids()) {
             boolean open = id.equals(shelves.open);
-            Entry header = new Entry(null, (open ? "▾ " : "▸ ") + shelves.name(id), -1, 0);
+            Entry header = new Entry(null, (open ? "v " : "- ") + shelves.name(id), -1, 0);
             header.shelfId = id;
             header.number = ++shelfNumber;
             tree.add(header);
@@ -245,7 +245,7 @@ final class Library {
                     if (!chapter) {
                         tag.setTextColor(ColorUtils.setAlphaComponent(ink, 155));
                         tag.setText(entry.shelfId != null ? "raf " + entry.number :
-                            "kitap " + entry.number + " · " + entry.book.pages.size() + " sayfa");
+                            "kitap " + entry.number + " - " + entry.book.pages.size() + " sayfa");
                     }
                 }
                 text.setTypeface(Typeface.MONOSPACE, chapter ? Typeface.NORMAL : Typeface.BOLD);
@@ -268,7 +268,7 @@ final class Library {
                 toggle.setVisibility(chapters ? View.VISIBLE : View.GONE);
                 if (chapters) {
                     boolean open = expanded.contains(entry.book.id);
-                    toggle.setText((open ? "▾ " : "▸ ") + entry.chapters);
+                    toggle.setText((open ? "v " : "- ") + entry.chapters);
                     toggle.setContentDescription(entry.chapters + (open ? " bölümü kapat" : " bölümü göster"));
                     toggle.setOnClickListener(v -> {
                         if (open) expanded.remove(entry.book.id);

@@ -54,7 +54,7 @@
                         android:fontFamily="monospace"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:textSize="10sp"
+                        android:textSize="10dp"
                         android:textColor="#CCCCCC" />
                     <TextView
                         android:id="@+id/writer_status"
@@ -65,7 +65,7 @@
                         android:includeFontPadding="false"
                         android:fontFamily="monospace"
                         android:maxLines="1"
-                        android:textSize="10sp"
+                        android:textSize="10dp"
                         android:textColor="#CCCCCC" />
                 </LinearLayout>
             </LinearLayout>

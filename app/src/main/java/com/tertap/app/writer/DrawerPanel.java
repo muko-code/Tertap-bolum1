@@ -157,13 +157,21 @@ final class DrawerPanel extends LinearLayout {
     }
 
     private Button button(String title, Runnable action) {
+        return button(title, 12, true, action);
+    }
+
+    private Button button(String title, int size, boolean singleLine, Runnable action) {
         Button b = new Button(body.getContext());
         b.setText(title);
         b.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        b.setTextSize(12);
+        b.setTextSize(size);
         b.setAllCaps(false);
-        b.setSingleLine(false);
-        b.setEllipsize(null);
+        // Keep long sharing descriptions and user-defined shelf names readable.
+        if (singleLine) FontScaleGuard.fitAction(b);
+        else {
+            b.setSingleLine(false);
+            b.setEllipsize(null);
+        }
         b.setMinWidth(0);
         b.setMinimumWidth(0);
         b.setMinHeight(owner.dp(44));
@@ -176,6 +184,10 @@ final class DrawerPanel extends LinearLayout {
 
     private void action(String title, Runnable run) {
         body.addView(button(title, run), -1, -2);
+    }
+
+    private void wrappedAction(String title, Runnable run) {
+        body.addView(button(title, 12, false, run), -1, -2);
     }
 
     private void stopExport() {
@@ -212,7 +224,7 @@ final class DrawerPanel extends LinearLayout {
 
     private void page(String title, Runnable parent) {
         reset(parent);
-        action("← GERİ", parent);
+        action("<- GERİ", parent);
         TextView heading = text(title, 13);
         heading.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         body.addView(heading, -1, -2);
@@ -228,8 +240,8 @@ final class DrawerPanel extends LinearLayout {
             action("SAYFALARI PAYLAŞ", this::pageFormats);
             return;
         }
-        action("TÜM RAFI PAYLAŞ (.ZIP)", this::formats);
-        action("İSİMLERİ METİN PAYLAŞ", () -> {
+        wrappedAction("TÜM RAFI PAYLAŞ (.ZIP)", this::formats);
+        wrappedAction("İSİMLERİ METİN PAYLAŞ", () -> {
             List<Book> books = library.booksOn(shelf);
             if (books.isEmpty()) emptyShelf();
             else send(ShelfExport.names(name(), books));
@@ -280,13 +292,12 @@ final class DrawerPanel extends LinearLayout {
             page("Çıktı: ." + format.name(), DrawerPanel.this::pageFormats);
             body.addView(tags, -1, -2);
             body.addView(current, -1, -2);
-            String[] keys = {"1","2","3","4","5","6","7","8","9","C","0","⌫"};
+            String[] keys = {"1","2","3","4","5","6","7","8","9","C","0","<-"};
             for (int row = 0; row < 4; row++) {
                 LinearLayout line = new LinearLayout(body.getContext());
                 for (int col = 0; col < 3; col++) {
                     String key = keys[3 * row + col];
-                    Button b = button(key, () -> press(key));
-                    b.setTextSize(14);
+                    Button b = button(key, 14, true, () -> press(key));
                     b.setBackground(new android.graphics.drawable.ColorDrawable(buttonColor));
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, owner.dp(44), 1);
                     lp.setMargins(1, 1, 1, 1);
@@ -306,14 +317,14 @@ final class DrawerPanel extends LinearLayout {
 
         private void press(String key) {
             if (key.equals("C")) digits = "";
-            else if (key.equals("⌫")) digits = digits.substring(0, Math.max(0, digits.length() - 1));
+            else if (key.equals("<-")) digits = digits.substring(0, Math.max(0, digits.length() - 1));
             else if (digits.length() < 10) digits += key;
             warning.setVisibility(GONE);
             updateInput();
         }
 
         private void updateInput() {
-            current.setText("Girilen: " + (digits.isEmpty() ? "—" : digits) + " / " + selected.total);
+            current.setText("Girilen: " + (digits.isEmpty() ? "-" : digits) + " / " + selected.total);
         }
 
         private void refresh(String error) {
@@ -331,7 +342,7 @@ final class DrawerPanel extends LinearLayout {
                     tags.addView(line, -1, -2);
                 }
                 int number = pages.get(i);
-                Button tag = button(number + "×", () -> {
+                Button tag = button(number + " x", () -> {
                     selected.remove(number);
                     refresh(null);
                 });
@@ -385,7 +396,7 @@ final class DrawerPanel extends LinearLayout {
         TextView label = text(key, 11);
         label.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         body.addView(label, -1, -2);
-        body.addView(text(TextUtils.isEmpty(value) ? "—" : value, 12), -1, -2);
+        body.addView(text(TextUtils.isEmpty(value) ? "-" : value, 12), -1, -2);
     }
 
     private String time(long millis) {
@@ -458,10 +469,10 @@ final class DrawerPanel extends LinearLayout {
     private void move() {
         page("Taşı");
         for (String id : shelves.ids()) {
-            action(shelves.name(id), () -> {
+            wrappedAction(shelves.name(id), () -> {
                 shelves.assign(book, id);
                 library.refresh();
-                owner.note("Raf · " + shelves.name(id));
+                owner.note("Raf - " + shelves.name(id));
                 menu();
             });
         }

@@ -25,7 +25,7 @@ import com.tertap.core.typography.TertapTypography
  * so `onDraw` allocates ZERO objects on the hot path.
  */
 class AndroidTextMeasurer(
-    private val fontManager: TertapFontManager,
+    private var fontManager: TertapFontManager,
     initialFontState: FontState = FontState(),
     initialConfig: ViewportLayoutConfig = ViewportLayoutConfig.forScreen(1080, 3f),
 ) : TextMeasurer {
@@ -68,6 +68,12 @@ class AndroidTextMeasurer(
             scratchFontState = null
             refreshBodyPaints()
         }
+
+    internal fun changeManager(manager: TertapFontManager) {
+        fontManager = manager
+        scratchFontState = null
+        refreshBodyPaints()
+    }
 
     /** Clears pooled typefaces and scratch paint state. */
     fun clearCaches() {

@@ -117,7 +117,7 @@ final class TertapCommandRegistry {
 
     private static final Map<String, String> ALIASES = new HashMap<>();
     private static final Set<String> HEADS = new HashSet<>(Arrays.asList(
-        "renkler", "lisans", "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "font",
+        "renkler", "lisans", "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "yazitipi", "font",
         "tireleme", "esneklik", "noktalama", "ice", "disa", "kaydet", "kapat", "duraklat", "bitir", "devam", "git",
         "sayfa", "sonraki", "onceki", "bolum", "bul", "degistir", "hizala", "isim", "ad", "yazar",
         "raf paylas", "kitap paylas", "sayfa paylas",
@@ -176,6 +176,10 @@ final class TertapCommandRegistry {
     /** Splits a (quote-stripped) command line into head + argument, resolving exact-token aliases. */
     static Parsed parse(String clean) {
         String line = clean.trim();
+        String keyword = fold(line).replaceAll("\\s+", " ");
+        if (keyword.equals("yazi tipi") || keyword.equals("yazi tipleri") ||
+                keyword.equals("font") || keyword.equals("yazitipi"))
+            return new Parsed(line, "yazitipi", "");
         if (line.startsWith("/")) return new Parsed("/", "bul", line.substring(1).trim());
         String[] parts = line.split("\\s+|(?=>)", 2);
         String typed = parts[0];
@@ -255,21 +259,21 @@ final class TertapCommandRegistry {
         list.add(new Entry(c, "isim (Yeni ad)", "Açık kitabı yeniden adlandır", "isim ", true));
         list.add(new Entry(c, "yazar (Ad)", "Yazar adını belirle", "yazar ", true));
         list.add(new Entry(c, "raf yeni (Ad)", "Raf oluştur", "raf yeni ", true));
-        list.add(new Entry(c, "raf sil (Ad)", "Rafı sil, kitapları Diğer’e taşı", "raf sil ", true));
-        list.add(new Entry(c, "(Raf)>", "Raftaki kitaplar · Romanlar>", "Romanlar>", false));
+        list.add(new Entry(c, "raf sil (Ad)", "Rafı sil, kitapları Diğer'e taşı", "raf sil ", true));
+        list.add(new Entry(c, "(Raf)>", "Raftaki kitaplar - Romanlar>", "Romanlar>", false));
         list.add(new Entry(c, "aç (Raf)>", "Raftaki kitapları listele", "aç ", false));
         list.add(new Entry(c, "aç (Raf) > (Ad)", "Raftan kitap aç", "aç ", false));
-        list.add(new Entry(c, "(Raf) > (Ad)", "Kitap aç · Romanlar > Babacan", "Romanlar > ", false));
+        list.add(new Entry(c, "(Raf) > (Ad)", "Kitap aç - Romanlar > Babacan", "Romanlar > ", false));
         list.add(new Entry(c, "yeni (Raf) > (Ad)", "Rafta kitap oluştur", "yeni ", false));
         list.add(new Entry(c, "sil (Raf) > (Ad)", "Raftaki kitabı onaydan sonra sil", "sil ", false));
-        list.add(new Entry(c, "taşı (Kitap) > (Raf)", "Kitabı taşı · taşı Babacan > Şiirler", "taşı ", false));
+        list.add(new Entry(c, "taşı (Kitap) > (Raf)", "Kitabı taşı - taşı Babacan > Şiirler", "taşı ", false));
         list.add(new Entry(c, "taşı > (Raf)", "Açık kitabı taşı", "taşı > ", true));
         list.add(new Entry(c, "taşı", "Açık kitap için raf seç", "taşı", true));
         list.add(new Entry(c, "taşı (Kitap)", "Adı verilen kitap için raf seç", "taşı ", false));
 
         c = Category.SAYFA_BOLUM;
-        list.add(new Entry(c, "taşı (Hedef)", "Açık sayfayı taşı · GERİ ile geri al", "taşı ", true));
-        list.add(new Entry(c, "taşı (Kaynak) (Hedef)", "Belirtilen sayfayı taşı · ör. tasi 2 5", "taşı ", false));
+        list.add(new Entry(c, "taşı (Hedef)", "Açık sayfayı taşı - GERİ ile geri al", "taşı ", true));
+        list.add(new Entry(c, "taşı (Kaynak) (Hedef)", "Belirtilen sayfayı taşı - ör. tasi 2 5", "taşı ", false));
         list.add(new Entry(c, "sayfa", "Sayfa listesi", "sayfa", true));
         list.add(new Entry(c, "sayfa (No)", "Sayfaya git", "sayfa ", true));
         list.add(new Entry(c, "sayfa yeni", "Yeni sayfa ekle ve git", "sayfa yeni", true));
@@ -279,12 +283,13 @@ final class TertapCommandRegistry {
         list.add(new Entry(c, "bölüm", "Bölüm listesi", "bölüm", true));
         list.add(new Entry(c, "bölüm (Ad)", "Bölüme atla", "bölüm ", true));
         list.add(new Entry(c, "bölüm yeni (Ad)", "Bu sayfaya # başlık ekle", "bölüm yeni ", true));
-        list.add(new Entry(c, "/(Metin)", "Hızlı ara (bul kısayolu) · ör. /yağmur", "/", false));
-        list.add(new Entry(c, "bul (Metin)", "Kitapta ara · tekrar bul: sonraki", "bul ", true));
+        list.add(new Entry(c, "/(Metin)", "Hızlı ara (bul kısayolu) - ör. /yağmur", "/", false));
+        list.add(new Entry(c, "bul (Metin)", "Kitapta ara - tekrar bul: sonraki", "bul ", true));
         list.add(new Entry(c, "değiştir (Eski) > (Yeni)", "Tümünü değiştir", "değiştir ", true));
 
         c = Category.GORUNUM;
         list.add(new Entry(c, "renkler", "Renk ayarlarını aç", "renkler", true));
+        list.add(new Entry(c, "yazı tipi", "Yazı tipini önizle ve seç", "yazı tipi", true));
         list.add(new Entry(c, "yazı kitap", "Kitap yazı tipi (Roboto Serif)", "yazı kitap", true));
         list.add(new Entry(c, "yazı sade", "Sade terminal yazı tipi", "yazı sade", true));
         list.add(new Entry(c, "boyut (10-32)", "Yazı boyutu (ör. boyut 16)", "boyut ", true));
@@ -294,8 +299,8 @@ final class TertapCommandRegistry {
         list.add(new Entry(c, "noktalama aç/kapat", "Otomatik Türkçe noktalama", "noktalama ", true));
 
         c = Category.DOSYA_OTURUM;
-        list.add(new Entry(c, "kelime (Sayı)", "Kelime hedefi koyar · kapat: kelime 0", "kelime ", true));
-        list.add(new Entry(c, "odak (Dk)", "Odak geri sayımı başlatır (dk) · kapat: odak 0", "odak ", true));
+        list.add(new Entry(c, "kelime (Sayı)", "Kelime hedefi koyar - kapat: kelime 0", "kelime ", true));
+        list.add(new Entry(c, "odak (Dk)", "Odak geri sayımı başlatır (dk) - kapat: odak 0", "odak ", true));
         list.add(new Entry(c, "kaydet", "Hemen kaydet", "kaydet", true));
         list.add(new Entry(c, "gönder tertap", "Paylaş (.tertap)", "gönder tertap", true));
         list.add(new Entry(c, "gönder txt", "Paylaş (düz metin .txt)", "gönder txt", true));
@@ -313,12 +318,12 @@ final class TertapCommandRegistry {
         list.add(new Entry(c, "rehber", "Bu dizini aç (yardım)", "rehber", true));
 
         c = Category.PAYLASIM;
-        list.add(new Entry(c, "raf paylaş", "Rafı ZIP olarak gönder · raf paylaş 1 pdf", "raf paylaş ", true));
-        list.add(new Entry(c, "tüm raf paylaş", "Kitap adlarını gönder · tüm raf paylaş Diğer metin", "tüm raf paylaş ", true));
-        list.add(new Entry(c, "kitap paylaş", "Kitabı gönder · kitap paylaş 2 txt", "kitap paylaş ", true));
-        list.add(new Entry(c, "sayfa paylaş", "Seçili sayfaları gönder · sayfa paylaş 1,3-5 png", "sayfa paylaş ", true));
-        list.add(new Entry(c, "bilgi", "Raf veya kitap bilgisi · bilgi kitap 1", "bilgi ", true));
-        list.add(new Entry(c, "taşı (Kitap) (Raf)", "Kitabı rafa taşı · taşı kitap 1 raf 2", "taşı ", true));
+        list.add(new Entry(c, "raf paylaş", "Rafı ZIP olarak gönder - raf paylaş 1 pdf", "raf paylaş ", true));
+        list.add(new Entry(c, "tüm raf paylaş", "Kitap adlarını gönder - tüm raf paylaş Diğer metin", "tüm raf paylaş ", true));
+        list.add(new Entry(c, "kitap paylaş", "Kitabı gönder - kitap paylaş 2 txt", "kitap paylaş ", true));
+        list.add(new Entry(c, "sayfa paylaş", "Seçili sayfaları gönder - sayfa paylaş 1,3-5 png", "sayfa paylaş ", true));
+        list.add(new Entry(c, "bilgi", "Raf veya kitap bilgisi - bilgi kitap 1", "bilgi ", true));
+        list.add(new Entry(c, "taşı (Kitap) (Raf)", "Kitabı rafa taşı - taşı kitap 1 raf 2", "taşı ", true));
 
         c = Category.KISAYOLLAR;
         list.add(new Entry(c, "k", "kaydet", "k", false));

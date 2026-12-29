@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * Never uses artificial `Paint.textScaleX` scaling.
  */
-class TertapFontManager(context: Context) {
+class TertapFontManager @JvmOverloads constructor(context: Context, val face: WritingFace = WritingFace.load(context)) {
     private val assets: AssetManager = context.applicationContext.assets
 
     private val cachedDarkTheme = AtomicReference<Boolean?>(null)
@@ -39,17 +39,17 @@ class TertapFontManager(context: Context) {
     @Volatile
     private var cachedHasBookFonts: Boolean? = null
 
-    /** Returns `true` when both Roboto Serif variable font assets are readable. */
+    /** Returns `true` when both selected variable font assets are readable. */
     fun hasBookFonts(): Boolean {
         cachedHasBookFonts?.let { return it }
-        val present = assetExists(TertapTypography.ASSET_ROMAN) && assetExists(TertapTypography.ASSET_ITALIC)
+        val present = assetExists(face.asset(RunStyle.NORMAL)) && assetExists(face.asset(RunStyle.ITALIC))
         cachedHasBookFonts = present
         return present
     }
 
     /** Returns `true` when the device supports OpenType variable fonts (`wdth` axis on API 26+). */
     fun supportsVariableWidth(): Boolean =
-        Build.VERSION.SDK_INT >= 26 && hasBookFonts()
+        face == WritingFace.DEFAULT && Build.VERSION.SDK_INT >= 26 && hasBookFonts()
 
     /** Current number of lazily cached `Typeface` instances in the pool. */
     val poolSize: Int
@@ -88,7 +88,8 @@ class TertapFontManager(context: Context) {
         }
         val effectiveState = if (effectiveWdth == state.wdth) state else state.copy(wdth = effectiveWdth)
         val axes = effectiveState.axes(style, sizeSp)
-        val variation = axes.toVariationSettings()
+        val variation = if (face == WritingFace.DEFAULT) axes.toVariationSettings()
+            else face.variation(sizeSp, axes.wght)
         val key = CacheKey(effectiveState.mode, style, variation)
 
         val prevTheme = cachedDarkTheme.get()
@@ -145,7 +146,8 @@ class TertapFontManager(context: Context) {
         paint.textLocale = TurkishTextRules.TR_LOCALE
         paint.textScaleX = 1.0f
         if (Build.VERSION.SDK_INT >= 26) {
-            paint.fontVariationSettings = effectiveState.variationSettings(style, sizeSp)
+            paint.fontVariationSettings = if (face == WritingFace.DEFAULT)
+                effectiveState.variationSettings(style, sizeSp) else null
         }
     }
 
@@ -160,12 +162,13 @@ class TertapFontManager(context: Context) {
         view.typeface = typeface(state, style, sizeSp)
         view.textLocale = TurkishTextRules.TR_LOCALE
         if (Build.VERSION.SDK_INT >= 26) {
-            view.fontVariationSettings = state.variationSettings(style, sizeSp)
+            view.fontVariationSettings = if (face == WritingFace.DEFAULT)
+                state.variationSettings(style, sizeSp) else null
         }
     }
 
     private fun buildBookTypeface(style: RunStyle, axes: FontAxes, variation: String): Typeface {
-        val assetPath = TertapTypography.assetPath(style)
+        val assetPath = face.asset(style)
         if (Build.VERSION.SDK_INT >= 26) {
             try {
                 val built = Typeface.Builder(assets, assetPath)
@@ -186,7 +189,7 @@ class TertapFontManager(context: Context) {
         } catch (_: Exception) {
             // Fall through to system serif fallback.
         }
-        return Typeface.create(Typeface.SERIF, androidStyle(style))
+        return Typeface.create(face.fallback, androidStyle(style))
     }
 
     private fun assetExists(path: String): Boolean = try {

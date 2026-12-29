@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -108,6 +109,15 @@ internal class SelectionActionBar(
         if (anchor.windowToken == null || anchor.width <= 0 || anchor.height <= 0) {
             return
         }
+
+        // Fit the visible actions together so the last one keeps its share of the width.
+        val visible = listOf(copyButton, cutButton, pasteButton, selectAllButton).filter { it.visibility == View.VISIBLE }
+        val preferred = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, anchor.resources.displayMetrics)
+        val space = anchor.width - dp(16) - (visible.size - 1) * dp(1) -
+            visible.sumOf { it.paddingLeft + it.paddingRight + 1 }
+        val ems = visible.sumOf { (it.paint.measureText(it.text.toString()) / it.textSize).toDouble() }
+        val fitted = (space / ems.coerceAtLeast(1.0)).toFloat().coerceAtLeast(dp(8).toFloat())
+        visible.forEach { it.setTextSize(TypedValue.COMPLEX_UNIT_PX, minOf(preferred, fitted)) }
 
         container.measure(
             View.MeasureSpec.makeMeasureSpec(anchor.width, View.MeasureSpec.AT_MOST),

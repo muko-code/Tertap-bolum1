@@ -1,6 +1,7 @@
 package com.tertap.app.writer;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -72,6 +73,7 @@ public class WriterActivity extends AppCompatActivity {
         Bundle job = new Bundle();
         job.putString("id", target.id);
         job.putString("font", fontMode.getId());
+        job.putString(WritingFace.KEY, fonts.getFace().name());
         job.putBoolean("hyphens", hyphens);
         job.putBoolean("flex", letterFlex);
         job.putInt("page", page);
@@ -126,6 +128,10 @@ public class WriterActivity extends AppCompatActivity {
     FontMode fontMode;
     static final Locale TR = TurkishTextRules.TR_LOCALE;
 
+    @Override protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(FontScaleGuard.wrap(newBase));
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         if (state != null) focusDeadline = state.getLong("focusDeadline");
@@ -156,16 +162,18 @@ public class WriterActivity extends AppCompatActivity {
         smartPunctuation = prefs.getBoolean(PREF_SMART_PUNCTUATION, true);
         FontMode savedFont = FontMode.fromId(prefs.getString("fontMode", FontMode.DEFAULT.getId()));
         fontMode = savedFont != null ? savedFont : FontMode.DEFAULT;
-        fonts = new TertapFontManager(this);
         strip = findViewById(R.id.writer_status);
         statusTitle = findViewById(R.id.status_title);
         findViewById(R.id.status_row).addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
             if (r - l != or - ol) fitStatus();
         });
+        FontScaleGuard.fitAction(findViewById(R.id.toggle_keyboard_button));
+        FontScaleGuard.fitAction(findViewById(R.id.new_session_button));
         drawer = findViewById(R.id.drawer_layout);
         store = new BookStore(getFilesDir());
         saves = new SaveQueue(this, store);
         editorView = new TertapEditorView(this);
+        fonts = editorView.getFontManager();
         editorView.setId(R.id.tertap_editor_view);
         editorView.setHyphenationEnabled(hyphens);
         editorView.setMicroTypographyEnabled(letterFlex);
@@ -404,11 +412,12 @@ public class WriterActivity extends AppCompatActivity {
 
     void sharePdf(Book target) {
         if (target == null) { fail("Önce kitap açın"); return; }
+        WritingFace face = fonts.getFace();
         A5BookExportSnapshot snapshot = captureBookExportSnapshot(target);
         feedback("pdf hazırlanıyor...", false);
         exportExecutor().execute(() -> {
             try {
-                A5PageRenderer renderer = new A5PageRenderer(getApplicationContext());
+                A5PageRenderer renderer = new A5PageRenderer(getApplicationContext(), face);
                 A5PaginationResult result = renderer.paginatePdf(snapshot);
                 Intent send = TertapAndroidBridge.createSharePdfIntent(
                     getApplicationContext(), snapshot.getTitle(), result, renderer);
@@ -432,11 +441,12 @@ public class WriterActivity extends AppCompatActivity {
         if (requestedPage != null && requestedPage < 1) {
             return fail("sayfa bulunamadı: " + requestedPage);
         }
+        WritingFace face = fonts.getFace();
         A5BookExportSnapshot snapshot = captureBookExportSnapshot(target);
         feedback("png hazırlanıyor...", false);
         exportExecutor().execute(() -> {
             try {
-                A5PageRenderer renderer = new A5PageRenderer(getApplicationContext());
+                A5PageRenderer renderer = new A5PageRenderer(getApplicationContext(), face);
                 A5PaginationResult result = renderer.paginate(snapshot);
                 A5Page page = requestedPage != null
                     ? result.bodyPage(requestedPage)
@@ -474,11 +484,12 @@ public class WriterActivity extends AppCompatActivity {
         if (requestedPage != null && requestedPage < 1) {
             return fail("sayfa bulunamadı: " + requestedPage);
         }
+        WritingFace face = fonts.getFace();
         A5BookExportSnapshot snapshot = captureBookExportSnapshot(target);
         feedback("png hazırlanıyor...", false);
         exportExecutor().execute(() -> {
             try {
-                A5PageRenderer renderer = new A5PageRenderer(getApplicationContext());
+                A5PageRenderer renderer = new A5PageRenderer(getApplicationContext(), face);
                 A5PaginationResult result = renderer.paginate(snapshot);
                 A5Page page = requestedPage != null
                     ? result.bodyPage(requestedPage)
@@ -509,12 +520,13 @@ public class WriterActivity extends AppCompatActivity {
             return;
         }
 
+        WritingFace face = WritingFace.fromId(job.getString(WritingFace.KEY));
         boolean pdf = "pdf".equals(kind);
         A5BookExportSnapshot snapshot = captureBookExportSnapshot(target, job.getBoolean("hyphens"), job.getBoolean("flex"));
         feedback(kind + " hazırlanıyor...", false);
         exportExecutor().execute(() -> {
             try {
-                A5PageRenderer renderer = new A5PageRenderer(getApplicationContext());
+                A5PageRenderer renderer = new A5PageRenderer(getApplicationContext(), face);
                 A5PaginationResult result = pdf ? renderer.paginatePdf(snapshot) : renderer.paginate(snapshot);
                 A5Page page = pdf ? null : result.bodyPage(job.getInt("page"));
                 if (!pdf && page == null) throw new java.io.IOException("Sayfa bulunamadı");
@@ -603,7 +615,7 @@ public class WriterActivity extends AppCompatActivity {
     private void fitStatus() {
         int width = ((View) strip.getParent()).getWidth();
         if (width == 0) return;
-        float base = 10 * getResources().getDisplayMetrics().scaledDensity;
+        float base = 10 * getResources().getDisplayMetrics().density;
         float measured = strip.getPaint().measureText(strip.getText().toString());
         float available = Math.max(1, width - dp(statusTitle.getVisibility() == View.VISIBLE ? 74 : 8));
         float px = measured == 0 ? base : Math.min(base, strip.getTextSize() * available / measured);
@@ -713,21 +725,21 @@ public class WriterActivity extends AppCompatActivity {
         statusTitle.setVisibility(book == null ? View.GONE : View.VISIBLE);
         String text;
         if (book == null) {
-            text = "~/tertap · Komutlar için tuşları sağa kaydırın";
+            text = "~/tertap - Komutlar için tuşları sağa kaydırın";
         } else {
             statusTitle.setText("~/" + book.title.toLowerCase(TR).replace(' ', '-'));
-            String page = " · Sayfa " + (book.lastPageIndex + 1) + "/" + book.pages.size();
+            String page = " - Sayfa " + (book.lastPageIndex + 1) + "/" + book.pages.size();
             int goal = prefs.getInt("wordGoal:" + book.id, 0);
             String progress = words() + (goal > 0 ? "/" + goal : " kelime");
             text = page + (book.status == Status.COMPLETED ?
-                " · Tamamlandı · düzenlemek için \"devam\"" :
-                " · " + progress + " · " + Math.round(size) + "pt · " + saves.state);
+                " - Tamamlandı - düzenlemek için \"devam\"" :
+                " - " + progress + " - " + Math.round(size) + "pt - " + saves.state);
         }
         if (feedbackText != null && android.os.SystemClock.uptimeMillis() < feedbackUntil) {
             text = feedbackText;
         } else if (focusDeadline != 0) {
             long seconds = Math.max(0, focusDeadline - android.os.SystemClock.elapsedRealtime() + 999) / 1000;
-            text += String.format(Locale.ROOT, " · %02d:%02d", seconds / 60, seconds % 60);
+            text += String.format(Locale.ROOT, " - %02d:%02d", seconds / 60, seconds % 60);
         }
         strip.setText(text);
         fitStatus();
@@ -848,9 +860,14 @@ public class WriterActivity extends AppCompatActivity {
 
     void setFontMode(FontMode mode) {
         if (mode == null) return;
+        selectWritingFace(mode, WritingFace.DEFAULT);
+    }
+
+    void selectWritingFace(FontMode mode, WritingFace face) {
         fontMode = mode;
-        prefs.edit().putString("fontMode", fontMode.getId()).apply();
-        if (editorView != null) editorView.setFontState(fontState());
+        if (fonts.getFace() != face) fonts = new TertapFontManager(this, face);
+        prefs.edit().putString("fontMode", mode.getId()).putString(WritingFace.KEY, face.name()).apply();
+        editorView.useFontManager(fonts, fontState());
         status();
     }
 
@@ -983,6 +1000,7 @@ public class WriterActivity extends AppCompatActivity {
                             AlertDialog.BUTTON_NEUTRAL}) {
                         Button action = dialog.getButton(id);
                         if (action == null) continue;
+                        FontScaleGuard.fitAction(action);
                         action.setTextColor(Color.WHITE);
                         action.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
                     }
@@ -1023,7 +1041,7 @@ public class WriterActivity extends AppCompatActivity {
 
     void jump() {
         LinearLayout form = form();
-        EditText input = field(form, "Sayfa (1–" + book.pages.size() + ")", "");
+        EditText input = field(form, "Sayfa (1-" + book.pages.size() + ")", "");
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         AlertDialog dialog = dialog("Sayfaya Git").setView(scroll(form))
             .setPositiveButton("Git", null).setNegativeButton("İptal", null).create();
@@ -1076,7 +1094,8 @@ public class WriterActivity extends AppCompatActivity {
         EditText author = field(box, "Varsayılan yazar adı", prefs.getString("defaultAuthor", ""));
         box.addView(library.label("Yazı tipi", 14));
         RadioGroup fontChoices = new RadioGroup(box.getContext());
-        final FontMode[] selectedFont = {fontMode};
+        // An explicit click on Book also resets a custom command-line face.
+        final FontMode[] selectedFont = {null};
         for (FontMode mode : FontMode.values()) {
             RadioButton radio = new RadioButton(box.getContext());
             radio.setId(View.generateViewId());
@@ -1105,14 +1124,16 @@ public class WriterActivity extends AppCompatActivity {
         Button license = new Button(box.getContext());
         license.setText("Lisanslar ve kaynak kodu");
         license.setOnClickListener(v -> showLicenses());
+        FontScaleGuard.fitAction(license);
         box.addView(license);
         Button privacy = new Button(box.getContext());
         privacy.setText("Gizlilik politikası");
         privacy.setOnClickListener(v -> showPrivacyPolicy());
+        FontScaleGuard.fitAction(privacy);
         box.addView(privacy);
         dialog("Yazma ayarları").setView(scroll(box)).setPositiveButton("Tamam", (d,i) -> {
             prefs.edit().putString("defaultAuthor", TurkishTextRules.nfc(author.getText().toString().trim())).apply();
-            if (selectedFont[0] != fontMode) setFontMode(selectedFont[0]);
+            if (selectedFont[0] != null) setFontMode(selectedFont[0]);
             if (flexCheck.isChecked() != letterFlex) setLetterFlex(flexCheck.isChecked());
             zoom(slider.getProgress() + 10, check.isChecked());
         }).show();
@@ -1159,7 +1180,7 @@ public class WriterActivity extends AppCompatActivity {
                     getAssets().open(asset), java.nio.charset.StandardCharsets.UTF_8))) {
                 StringBuilder text = new StringBuilder(asset).append("\n\n");
                 String line;
-                while ((line = reader.readLine()) != null) text.append(line).append('\n');
+                while ((line = reader.readLine()) != null) text.append(line.replace('\u2014', '-')).append('\n');
                 TextView label = library.label(text.toString(), 14);
                 label.setTextIsSelectable(true);
                 box.addView(label);
@@ -1182,8 +1203,8 @@ public class WriterActivity extends AppCompatActivity {
         long chars = 0;
         for (Page page : book.pages) for (Paragraph p : page.lines)
             chars += Graphemes.count(p.text);
-        message(book.title, "Yazar • " + (book.author.isEmpty() ? "—" : book.author) + "\n" + (book.status == Status.ACTIVE ? "Etkin" : "Tamamlandı ✓") +
-            "\n" + book.pages.size() + " sayfa · " + words() + " kelime\n" + chars +
+        message(book.title, "Yazar - " + (book.author.isEmpty() ? "-" : book.author) + "\n" + (book.status == Status.ACTIVE ? "Etkin" : "Tamamlandı") +
+            "\n" + book.pages.size() + " sayfa - " + words() + " kelime\n" + chars +
             " karakter\nYaklaşık " + ((words() + 249) / 250) + " roman sayfası\nSon kayıt " +
             java.text.DateFormat.getDateTimeInstance().format(new Date(book.updatedAt)));
     }
@@ -1214,7 +1235,7 @@ public class WriterActivity extends AppCompatActivity {
         String[] labels = new String[all.size()];
         for (int i = 0; i < all.size(); i++) {
             Book b = all.get(i);
-            labels[i] = (b == book ? "▸ " : "") + (b.status == Status.COMPLETED ? "✓ " : "") + b.title;
+            labels[i] = (b == book ? "- " : "") + (b.status == Status.COMPLETED ? "[x] " : "") + b.title;
         }
         dialog(heading).setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, labels) {
             @Override public View getView(int index, View old, ViewGroup parent) {
@@ -1230,10 +1251,10 @@ public class WriterActivity extends AppCompatActivity {
             String preview = "";
             for (Paragraph p : book.pages.get(i).lines) {
                 String t = p.text.trim();
-                if (!t.isEmpty()) { preview = t.length() > 28 ? t.substring(0, 28) + "…" : t; break; }
+                if (!t.isEmpty()) { preview = t.length() > 28 ? t.substring(0, 28) + "..." : t; break; }
             }
-            String prefix = i == book.lastPageIndex ? "▸ " : "";
-            labels[i] = prefix + "Sayfa " + (i + 1) + (preview.isEmpty() ? "" : "  · " + preview);
+            String prefix = i == book.lastPageIndex ? "- " : "";
+            labels[i] = prefix + "Sayfa " + (i + 1) + (preview.isEmpty() ? "" : "  - " + preview);
         }
         dialog("Sayfalar (" + count + ")").setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, labels) {
             @Override public View getView(int index, View old, ViewGroup parent) {
@@ -1381,7 +1402,7 @@ public class WriterActivity extends AppCompatActivity {
         String arg = stripWrappingQuotes(parsed.arg);
         if (!cmd.equals("sil")) pendingDeleteId = null;
         if (!TertapCommandRegistry.isKnownHead(cmd)) {
-            return fail("Bilinmeyen komut: " + parsed.typed + " · rehber yazın");
+            return fail("Bilinmeyen komut: " + parsed.typed + " - rehber yazın");
         }
         try {
             String shelfId = null;
@@ -1471,6 +1492,9 @@ public class WriterActivity extends AppCompatActivity {
                     int n = Integer.parseInt(arg);
                     if (n < 10 || n > 32) return usageError(cmd);
                     zoom(n, hyphens);
+                    return true;
+                case "yazitipi":
+                    WritingFaceDialog.show(this);
                     return true;
                 case "yazi":
                 case "font":
@@ -1599,7 +1623,7 @@ public class WriterActivity extends AppCompatActivity {
                     info();
                     return true;
                 default:
-                    return fail("Bilinmeyen komut: " + parsed.typed + " · rehber yazın");
+                    return fail("Bilinmeyen komut: " + parsed.typed + " - rehber yazın");
             }
         } catch (NumberFormatException e) {
             return usageError(cmd);
@@ -1607,7 +1631,7 @@ public class WriterActivity extends AppCompatActivity {
     }
 
     private boolean missingShelf(String name) {
-        return fail(name + " rafı bulunamadı · önce 'raf yeni " + name + "' yazın");
+        return fail(name + " rafı bulunamadı - önce 'raf yeni " + name + "' yazın");
     }
 
     // A null scope searches all shelves for a named move. Never guess from a prefix.
@@ -1624,8 +1648,8 @@ public class WriterActivity extends AppCompatActivity {
             if (shelfId == null && matches.contains(book)) return book;
             List<String> names = new ArrayList<>();
             for (Book b : matches) names.add(library.shelves.name(library.shelves.shelfOf(b)));
-            String hint = shelfId == null ? " · önce aç <raf> > " + title + " ile açın"
-                : " · raf listesinden seçip birinin adını değiştirin";
+            String hint = shelfId == null ? " - önce aç <raf> > " + title + " ile açın"
+                : " - raf listesinden seçip birinin adını değiştirin";
             fail("Aynı adlı kitaplar: " + android.text.TextUtils.join(", ", names) + hint);
         }
         return null;
@@ -1702,7 +1726,7 @@ public class WriterActivity extends AppCompatActivity {
             try {
                 pages = PageSelection.parse(request.reference, book.pages.size());
             } catch (IllegalArgumentException invalid) {
-                return fail("Geçersiz sayfa · 1–" + book.pages.size());
+                return fail("Geçersiz sayfa - 1-" + book.pages.size());
             }
             targets = Collections.singletonList(book);
         } else {
@@ -1784,7 +1808,7 @@ public class WriterActivity extends AppCompatActivity {
     private void assignShelf(Book target, String shelfId) {
         library.shelves.assign(target, shelfId);
         library.refresh();
-        note("Raf · " + library.shelves.name(shelfId));
+        note("Raf - " + library.shelves.name(shelfId));
     }
 
     private boolean shelfCommand(String arg) {
@@ -1800,12 +1824,12 @@ public class WriterActivity extends AppCompatActivity {
             if (Shelves.OTHER.equals(id)) return fail("Diğer adı varsayılan rafa ayrılmıştır");
             if (id != null) return fail("Raf zaten var");
             shelves.create(name);
-            note("Raf oluşturuldu · " + name);
+            note("Raf oluşturuldu - " + name);
         } else {
             if (id == null) return missingShelf(name);
             if (Shelves.OTHER.equals(id)) return fail("Diğer rafı silinemez");
             shelves.remove(id);
-            note("Raf silindi · Kitaplar Diğer rafında");
+            note("Raf silindi - Kitaplar Diğer rafında");
         }
         library.refresh();
         return true;
@@ -1925,7 +1949,7 @@ public class WriterActivity extends AppCompatActivity {
         searchPara = hit[1];
         searchOff = hit[2];
         jumpTo(hit[0], hit[1], hit[2]);
-        feedback("bul «" + query + "» · sayfa " + (hit[0] + 1) + " · tekrar için: bul", false);
+        feedback("bul \"" + query + "\" - sayfa " + (hit[0] + 1) + " - tekrar için: bul", false);
         return true;
     }
 
@@ -1984,7 +2008,7 @@ public class WriterActivity extends AppCompatActivity {
         }
         searchPage = searchPara = searchOff = -1;
         rebindAfterBookEdit(true);
-        feedback(count + " değişiklik · «" + oldText + "» → «" + newText + "»", false);
+        feedback(count + " değişiklik - \"" + oldText + "\" -> \"" + newText + "\"", false);
         return true;
     }
 

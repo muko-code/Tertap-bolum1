@@ -1,23 +1,24 @@
 package com.tertap.app.writer;
 
+import com.tertap.core.text.TurkishSmartPunctuation;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import static com.tertap.app.writer.Book.Align;
 
 enum TertapKeyAction {
-    PREVIOUS("‹ ÖNC", false, w -> w.go(w.book.lastPageIndex - 1)),
-    NEXT("SONR ›", false, w -> w.go(w.book.lastPageIndex + 1)),
+    PREVIOUS("< ÖNC", false, w -> w.go(w.book.lastPageIndex - 1)),
+    NEXT("SONR >", false, w -> w.go(w.book.lastPageIndex + 1)),
     PAGE("+SYF", true, w -> w.addPage(null)),
     CHAPTER("# BLM", true, w -> w.addPage("")),
     SUBHEADING("##", true, w -> w.editorSubheading()),
     UNDO("GERİ", true, w -> w.editorUndo(false)),
     REDO("İLERİ", true, w -> w.editorUndo(true)),
     INDENT("TAB", true, w -> w.editorFormat(null)),
-    DASH("—", true, w -> w.editorInsert("— ")),
+    DASH("-", true, w -> w.editorInsert(TurkishSmartPunctuation.EM_DASH + " ")),
     QUOTE("\"", true, w -> w.editorInsert("\"")),
     APOSTROPHE("'", true, w -> w.editorInsert("'")),
-    ELLIPSIS("…", true, w -> w.editorInsert("…")),
+    ELLIPSIS("...", true, w -> w.editorInsert(TurkishSmartPunctuation.ELLIPSIS)),
     ALIGN("", true, w -> w.editorFormat(next(w.book.page().lines.get(w.book.lastCursorParagraphIndex).align))),
     DIVIDER("---", true, w -> w.editorDivider()),
     JUMP("GİT", false, w -> w.jump()),

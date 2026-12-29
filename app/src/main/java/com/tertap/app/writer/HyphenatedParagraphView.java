@@ -67,7 +67,7 @@ final class HyphenatedParagraphView extends View {
     }
 
     static float pixels(Context context, Type type, float size) {
-        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, scaledSp(type, size),
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, scaledSp(type, size),
             context.getResources().getDisplayMetrics());
     }
 

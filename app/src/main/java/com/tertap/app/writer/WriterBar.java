@@ -76,6 +76,9 @@ final class WriterBar extends PagerAdapter {
             suggestionScroll = container.findViewById(R.id.command_suggestion_scroll);
             suggestionRow = container.findViewById(R.id.command_suggestion_row);
             feedbackView = container.findViewById(R.id.command_feedback);
+            for (TextView field : new TextView[]{promptPrefix, hintOverlay, input, feedbackView}) {
+                field.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+            }
             if (promptPrefix != null) promptPrefix.setText("~$ ");
             if (hintOverlay != null) {
                 hintOverlay.setText(buildCommandHint());
@@ -135,7 +138,7 @@ final class WriterBar extends PagerAdapter {
                 label.setHorizontallyScrolling(false);
                 label.setPadding(2, 0, 2, 0);
                 TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(label, 8, 14,
-                    1, android.util.TypedValue.COMPLEX_UNIT_SP);
+                    1, android.util.TypedValue.COMPLEX_UNIT_DIP);
                 key = label;
             }
             buttons[i] = key;
@@ -238,16 +241,16 @@ final class WriterBar extends PagerAdapter {
             TertapCommandRegistry.Entry e = hits.get(i);
             if (i > 0) {
                 TextView sep = new TextView(owner);
-                sep.setText("│");
+                sep.setText("|");
                 sep.setTextColor(owner.colors.accent(0xFF1F1F1D));
-                sep.setTextSize(12);
+                sep.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
                 sep.setFocusable(false);
                 suggestionRow.addView(sep);
             }
             TextView chip = new TextView(owner);
             chip.setText(e.display);
-            chip.setTypeface(Typeface.MONOSPACE);
-            chip.setTextSize(12);
+            chip.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+            chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 12);
             chip.setTextColor(owner.colors.label(0xFFE5E2DC));
             chip.setSingleLine(true);
             chip.setGravity(Gravity.CENTER_VERTICAL);
@@ -354,85 +357,18 @@ final class WriterBar extends PagerAdapter {
      * UTF-8/ASCII glyphs (no missing-glyph tofu boxes) with a sharp `0dp` highlight on `rehber`.
      */
     CharSequence buildCommandHint() {
-        float density = owner.getResources().getDisplayMetrics().density;
-        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+        android.text.SpannableStringBuilder hint = new android.text.SpannableStringBuilder();
         int muted = owner.colors.label(0xFF55524C);
-
-        int s0 = sb.length();
-        sb.append("Rehber için ");
-        sb.setSpan(new android.text.style.ForegroundColorSpan(muted), s0, sb.length(),
-            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-
-        int s1 = sb.length();
-        sb.append("rehber");
-        sb.setSpan(new PillSpan(owner.colors.accent(0xFF161614), owner.colors.label(0xFFE5E2DC), 0, density, 4f, 0f), s1, sb.length(),
-            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-
-        int s2 = sb.length();
-        sb.append(" yaz...");
-        sb.setSpan(new android.text.style.ForegroundColorSpan(muted), s2, sb.length(),
-            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-
-        return sb;
-    }
-
-    static final class PillSpan extends android.text.style.ReplacementSpan {
-        private final int bgColor;
-        private final int textColor;
-        private final int borderColor;
-        private final float strokePx;
-        private final float padHPx;
-        private final float padVPx;
-        final float radiusDp;
-        private final float radiusPx;
-        private final android.graphics.RectF rect = new android.graphics.RectF();
-
-        PillSpan(int bgColor, int textColor, int borderColor, float density, float padHDp, float radiusDp) {
-            this.bgColor = bgColor;
-            this.textColor = textColor;
-            this.borderColor = borderColor;
-            this.strokePx = Math.max(1f, density);
-            this.padHPx = padHDp * density;
-            this.padVPx = 1.5f * density;
-            this.radiusDp = radiusDp;
-            this.radiusPx = radiusDp * density;
-        }
-
-        @Override public int getSize(android.graphics.Paint paint, CharSequence text, int start, int end,
-                                     android.graphics.Paint.FontMetricsInt fm) {
-            return Math.round(paint.measureText(text, start, end) + padHPx * 2f);
-        }
-
-        @Override public void draw(android.graphics.Canvas canvas, CharSequence text, int start, int end,
-                                   float x, int top, int y, int bottom, android.graphics.Paint paint) {
-            float textW = paint.measureText(text, start, end);
-            android.graphics.Paint.FontMetrics fm = paint.getFontMetrics();
-            rect.set(x, y + fm.ascent - padVPx, x + textW + padHPx * 2f, y + fm.descent + padVPx);
-
-            int prevColor = paint.getColor();
-            android.graphics.Paint.Style prevStyle = paint.getStyle();
-            float prevStroke = paint.getStrokeWidth();
-
-            paint.setStyle(android.graphics.Paint.Style.FILL);
-            paint.setColor(bgColor);
-            if (radiusPx <= 0f) canvas.drawRect(rect, paint);
-            else canvas.drawRoundRect(rect, radiusPx, radiusPx, paint);
-
-            if (borderColor != 0) {
-                paint.setStyle(android.graphics.Paint.Style.STROKE);
-                paint.setStrokeWidth(strokePx);
-                paint.setColor(borderColor);
-                if (radiusPx <= 0f) canvas.drawRect(rect, paint);
-                else canvas.drawRoundRect(rect, radiusPx, radiusPx, paint);
-            }
-
-            paint.setStyle(android.graphics.Paint.Style.FILL);
-            paint.setColor(textColor);
-            canvas.drawText(text, start, end, x + padHPx, y, paint);
-
-            paint.setColor(prevColor);
-            paint.setStyle(prevStyle);
-            paint.setStrokeWidth(prevStroke);
-        }
+        int flags = android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
+        hint.append("Rehber için ");
+        int start = hint.length();
+        hint.append("rehber");
+        int end = hint.length();
+        hint.append(" yaz...");
+        hint.setSpan(new android.text.style.ForegroundColorSpan(muted), 0, start, flags);
+        hint.setSpan(new android.text.style.BackgroundColorSpan(owner.colors.accent(0xFF161614)), start, end, flags);
+        hint.setSpan(new android.text.style.ForegroundColorSpan(owner.colors.label(0xFFE5E2DC)), start, end, flags);
+        hint.setSpan(new android.text.style.ForegroundColorSpan(muted), end, hint.length(), flags);
+        return hint;
     }
 }

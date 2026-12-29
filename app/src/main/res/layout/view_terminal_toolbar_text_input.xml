@@ -61,7 +61,7 @@
                         android:paddingEnd="10dp"
                         android:singleLine="true"
                         android:textColor="#7C7972"
-                        android:textSize="12sp"
+                        android:textSize="12dp"
                         android:visibility="gone" />
                 </FrameLayout>
             </HorizontalScrollView>
@@ -88,7 +88,7 @@
                 android:singleLine="true"
                 android:text="~$ "
                 android:textColor="#C49A6C"
-                android:textSize="14sp"
+                android:textSize="14dp"
                 android:textStyle="bold" />
 
             <FrameLayout
@@ -109,7 +109,7 @@
                     android:maxLines="1"
                     android:singleLine="true"
                     android:textColor="#55524C"
-                    android:textSize="12sp" />
+                    android:textSize="12dp" />
 
                 <EditText
                     android:id="@+id/terminal_toolbar_text_input"
@@ -132,7 +132,7 @@
                     android:textColorHighlight="#3A3834"
                     android:textColorHint="#55524C"
                     android:textCursorDrawable="@null"
-                    android:textSize="14sp"
+                    android:textSize="14dp"
                     tools:ignore="LabelFor" />
             </FrameLayout>
 
@@ -144,9 +144,9 @@
                 android:focusable="false"
                 android:fontFamily="monospace"
                 android:gravity="center"
-                android:text="▲"
+                android:text="^"
                 android:textColor="#7C7972"
-                android:textSize="12sp" />
+                android:textSize="12dp" />
 
             <TextView
                 android:id="@+id/command_history_down"
@@ -156,9 +156,9 @@
                 android:focusable="false"
                 android:fontFamily="monospace"
                 android:gravity="center"
-                android:text="▼"
+                android:text="v"
                 android:textColor="#7C7972"
-                android:textSize="12sp" />
+                android:textSize="12dp" />
 
             <TextView
                 android:id="@+id/command_greater_than"
@@ -170,7 +170,7 @@
                 android:gravity="center"
                 android:text="&gt;"
                 android:textColor="#E5E2DC"
-                android:textSize="16sp" />
+                android:textSize="16dp" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

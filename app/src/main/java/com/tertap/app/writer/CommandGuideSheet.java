@@ -200,7 +200,7 @@ final class CommandGuideSheet extends Dialog {
 
         scrollContent = new LinearLayout(context);
         scrollContent.setOrientation(LinearLayout.VERTICAL);
-        int baseBottomPad = dp(density, 14); // 12dp–16dp clean bottom inset
+        int baseBottomPad = dp(density, 14); // 12dp-16dp clean bottom inset
         scrollContent.setPadding(0, 0, 0, baseBottomPad);
 
         int maxCmdWidth = Math.round(screenW * 0.58f);
@@ -223,7 +223,7 @@ final class CommandGuideSheet extends Dialog {
             chevron.setTypeface(Typeface.MONOSPACE);
             chevron.setTextSize(11f);
             chevron.setTextColor(COLOR_LABEL);
-            chevron.setText(section.expanded ? "▾ " : "▸ ");
+            chevron.setText(section.expanded ? "v " : "- ");
             secHeader.addView(chevron, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -333,7 +333,7 @@ final class CommandGuideSheet extends Dialog {
 
     private void toggleSection(Section section) {
         section.expanded = !section.expanded;
-        section.chevronView.setText(section.expanded ? "▾ " : "▸ ");
+        section.chevronView.setText(section.expanded ? "v " : "- ");
         section.bodyView.setVisibility(section.expanded ? View.VISIBLE : View.GONE);
         relayoutPanel();
     }
@@ -400,10 +400,10 @@ final class CommandGuideSheet extends Dialog {
                 s.divider.setVisibility(showSection && !firstShown ? View.VISIBLE : View.GONE);
             }
             if (filtering) {
-                s.chevronView.setText(visible > 0 ? "▾ " : "▸ ");
+                s.chevronView.setText(visible > 0 ? "v " : "- ");
                 s.bodyView.setVisibility(visible > 0 ? View.VISIBLE : View.GONE);
             } else {
-                s.chevronView.setText(s.expanded ? "▾ " : "▸ ");
+                s.chevronView.setText(s.expanded ? "v " : "- ");
                 s.bodyView.setVisibility(s.expanded ? View.VISIBLE : View.GONE);
             }
             if (showSection) firstShown = false;

@@ -143,8 +143,8 @@ internal class A5PrintTextMeasurer(
  * Draws on crisp white paper (`#FFFFFF`) in dark ink (`#111111`), positioning every word/run
  * directly from [A5Paginator]'s Knuth–Plass / Layer 5 `wdth` / Layer 6 optical-margin coordinates.
  */
-class A5PageRenderer(context: Context) {
-    private val fontManager: TertapFontManager = TertapFontManager(context.applicationContext)
+class A5PageRenderer @JvmOverloads constructor(context: Context, face: WritingFace = WritingFace.load(context)) {
+    private val fontManager: TertapFontManager = TertapFontManager(context.applicationContext, face)
     private val hyphenator = TertapEditorView.loadTurkishHyphenator(context)
     internal val measurer: A5PrintTextMeasurer = A5PrintTextMeasurer(fontManager)
 

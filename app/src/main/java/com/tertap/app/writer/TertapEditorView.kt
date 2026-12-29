@@ -69,7 +69,8 @@ class TertapEditorView @JvmOverloads constructor(
         fun onFontSizeChanged(newFontSizePt: Float)
     }
 
-    val fontManager: TertapFontManager = TertapFontManager(context)
+    var fontManager: TertapFontManager = TertapFontManager(context)
+        private set
     private val displayDensity: Float = context.resources.displayMetrics.density.coerceAtLeast(1f)
 
     /** Logical font size in `pt` (`10pt..32pt`, default `15pt`), independent of system `fontScale`. */
@@ -392,6 +393,16 @@ class TertapEditorView @JvmOverloads constructor(
         invalidate()
     }
 
+    // Background passes retain their original immutable font pool until cancelled.
+    fun useFontManager(manager: TertapFontManager, state: FontState) {
+        if (manager !== fontManager) {
+            fontManager = manager
+            recreatePipeline()
+            textMeasurer.changeManager(manager)
+        }
+        setFontState(state)
+    }
+
     /** Updates font mode (`kitap`/`terminal`) and/or font size (`10pt..32pt`), reflowing live. */
     fun setFontState(newState: FontState) {
         val targetPt = newState.sizeSp.coerceIn(
@@ -610,7 +621,7 @@ class TertapEditorView @JvmOverloads constructor(
     }
 
     private fun fontSignatureFor(state: FontState): String =
-        "${state.mode.id}:${state.darkTheme}"
+        "${state.mode.id}:${state.darkTheme}:${fontManager.face.name}"
 
     private fun createDefaultPipeline(): BackgroundTypesetPipeline {
         val poster: (Runnable) -> Unit = customMainPosterForTest ?: { r -> post(r) }

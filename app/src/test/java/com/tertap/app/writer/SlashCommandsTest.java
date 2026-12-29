@@ -119,7 +119,7 @@ public class SlashCommandsTest {
         }
         for (String line : new String[]{"Yok>", "yeni Yok>Ay", "taşı > Yok", "tasi Ay>Yok", "sil Yok>Ay"}) {
             assertFalse(activity.command(line));
-            assertEquals("Yok rafı bulunamadı · önce 'raf yeni Yok' yazın", activity.lastFeedback());
+            assertEquals("Yok rafı bulunamadı - önce 'raf yeni Yok' yazın", activity.lastFeedback());
         }
         assertEquals(1, activity.library.shelves.ids().size());
         assertTrue(activity.command("raf yeni Kısa Öyküler"));
