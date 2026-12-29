@@ -22,8 +22,6 @@ final class SaveQueue {
     private final WriterActivity owner;
     private int generation;
     private boolean pending;
-    private String lastSavedBookId;
-    private String lastSavedHash;
     String state;
 
     SaveQueue(WriterActivity owner, BookStore store) {
@@ -32,18 +30,6 @@ final class SaveQueue {
         state = owner.getString(R.string.saved);
         writer.setKeepAliveTime(2, TimeUnit.SECONDS);
         writer.allowCoreThreadTimeOut(true);
-    }
-
-    void bind(Book target) {
-        if (target == null) {
-            lastSavedBookId = null;
-            lastSavedHash = null;
-            return;
-        }
-        lastSavedBookId = target.id;
-        lastSavedHash = store.storage().exists(target.id)
-            ? store.toTertapFile(target, currentFontMode()).getContentHash()
-            : null;
     }
 
     private FontMode currentFontMode() {
@@ -70,53 +56,38 @@ final class SaveQueue {
         Book copy = target.snapshot();
         FontMode mode = currentFontMode();
         float scrollYPt = currentScrollYPt();
-        TertapFile candidate = store.toTertapFile(copy, mode);
-        String candidateHash = candidate.getContentHash();
-        boolean unchanged = target.id.equals(lastSavedBookId) && candidateHash.equals(lastSavedHash);
         int token = generation;
-
-        if (unchanged) {
-            writer.execute(() -> {
-                store.writeSession(copy, scrollYPt);
-                main.post(() -> {
-                    if (generation != token || owner.book != target) return;
-                    pending = false;
-                    state = owner.getString(R.string.saved);
-                    owner.status();
-                });
-            });
-            return;
-        }
-
         state = owner.getString(R.string.saving);
         owner.status();
-        copy.updatedAt = System.currentTimeMillis();
         writer.execute(() -> {
-            boolean saved = write(copy, mode, scrollYPt);
+            TertapFile saved = write(copy, mode, scrollYPt, true);
             main.post(() -> {
-                if (generation != token || owner.book != target) return;
-                pending = !saved;
-                state = saved ? owner.getString(R.string.saved) : owner.getString(R.string.save_failed);
-                if (saved) {
-                    target.updatedAt = copy.updatedAt;
-                    lastSavedBookId = target.id;
-                    lastSavedHash = candidateHash;
-                } else {
-                    owner.note(owner.getString(R.string.storage_error));
-                }
-                owner.status();
+                if (generation == token && owner.book == target) finish(target, saved, true);
             });
         });
     }
 
-    private boolean write(Book book, FontMode mode, float scrollYPt) {
+    // The single writer sees every completed disk version, even if a newer edit
+    // invalidates its UI callback. Never read the live Book or views on this thread.
+    private TertapFile write(Book copy, FontMode mode, float scrollYPt, boolean skipUnchanged) {
         try {
-            store.write(book, mode, scrollYPt);
-            return true;
+            copy.updatedAt = System.currentTimeMillis();
+            return store.write(copy, mode, scrollYPt, skipUnchanged);
         } catch (Exception ex) {
             android.util.Log.e("Tertap", "Kayıt başarısız", ex);
-            return false;
+            return null;
         }
+    }
+
+    private boolean finish(Book target, TertapFile saved, boolean active) {
+        if (saved != null) target.updatedAt = saved.getUpdatedAt();
+        else owner.note(owner.getString(R.string.storage_error));
+        if (active) {
+            pending = saved == null;
+            state = owner.getString(pending ? R.string.save_failed : R.string.saved);
+            owner.status();
+        }
+        return saved != null;
     }
 
     boolean flushNow() {
@@ -126,61 +97,43 @@ final class SaveQueue {
     boolean flush() {
         Book target = owner.book;
         if (target == null) return true;
-        float scrollYPt = currentScrollYPt();
         if (!pending) {
-            store.writeSession(target, scrollYPt);
+            store.writeSession(target, currentScrollYPt());
             return true;
         }
-        FontMode mode = currentFontMode();
-        String candidateHash = store.toTertapFile(target, mode).getContentHash();
-        boolean unchanged = target.id.equals(lastSavedBookId) && candidateHash.equals(lastSavedHash);
-        if (unchanged) {
-            main.removeCallbacks(delayed);
-            generation++;
-            store.writeSession(target, scrollYPt);
-            pending = false;
-            state = owner.getString(R.string.saved);
-            owner.status();
-            return true;
-        }
-        return save(target);
+        return saveAndWait(target, true);
     }
 
     boolean save(Book target) {
+        return saveAndWait(target, false);
+    }
+
+    private boolean saveAndWait(Book target, boolean skipUnchanged) {
         boolean active = target == owner.book;
         if (active) {
             main.removeCallbacks(delayed);
             generation++;
         }
+        Book copy = target.snapshot();
         FontMode mode = currentFontMode();
         float scrollYPt = active ? currentScrollYPt() : 0f;
-        long previous = target.updatedAt;
-        target.updatedAt = System.currentTimeMillis();
-        boolean ok = false;
+        // Queue behind any in-flight autosave before switching books, exporting or exiting.
+        Future<TertapFile> task = writer.submit(() -> write(copy, mode, scrollYPt, skipUnchanged));
+        boolean interrupted = false;
         try {
-            ok = writer.submit(() -> write(target, mode, scrollYPt)).get();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            while (true) {
+                try {
+                    return finish(target, task.get(), active);
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
+            }
         } catch (ExecutionException e) {
-            android.util.Log.e("Tertap", "Kayıt başarısız", exOrNull(e));
+            android.util.Log.e("Tertap", "Kayıt başarısız", e.getCause());
+            return finish(target, null, active);
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt();
         }
-        if (!ok) {
-            target.updatedAt = previous;
-            owner.note(owner.getString(R.string.storage_error));
-        } else if (active) {
-            lastSavedBookId = target.id;
-            lastSavedHash = store.toTertapFile(target, mode).getContentHash();
-        }
-        if (active) {
-            pending = !ok;
-            state = ok ? owner.getString(R.string.saved) : owner.getString(R.string.save_failed);
-            owner.status();
-        }
-        return ok;
-    }
-
-    private static Throwable exOrNull(ExecutionException e) {
-        return e.getCause() != null ? e.getCause() : e;
     }
 
     void shutdown() {

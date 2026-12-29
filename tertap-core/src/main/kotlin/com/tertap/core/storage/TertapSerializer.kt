@@ -94,16 +94,21 @@ object TertapSerializer {
             "Invalid documentId: '${file.documentId}'"
         }
         val effectiveTitle = TertapFileFormat.resolveTitle(file.title, file.document)
-        val normalizedFile = file.copy(title = effectiveTitle)
-        val hash = computeContentHash(normalizedFile)
+        return preparedJson(file.copy(title = effectiveTitle).withComputedHash())
+    }
 
+    /** Only for storage immediately after title resolution and canonical hashing. */
+    internal fun serializePrepared(file: TertapFile): ByteArray =
+        preparedJson(file).toPrettyJson().toByteArray(StandardCharsets.UTF_8)
+
+    private fun preparedJson(normalizedFile: TertapFile): JsonValue.Obj {
         val root = LinkedHashMap<String, JsonValue>()
         root[KEY_SCHEMA_VERSION] = JsonValue.Num.of(normalizedFile.schemaVersion)
         root[KEY_DOCUMENT_ID] = JsonValue.Str(normalizedFile.documentId)
-        root[KEY_TITLE] = JsonValue.Str(effectiveTitle)
+        root[KEY_TITLE] = JsonValue.Str(normalizedFile.title)
         root[KEY_CREATED_AT] = JsonValue.Num.of(normalizedFile.createdAt)
         root[KEY_UPDATED_AT] = JsonValue.Num.of(normalizedFile.updatedAt)
-        root[KEY_CONTENT_HASH] = JsonValue.Str(hash)
+        root[KEY_CONTENT_HASH] = JsonValue.Str(normalizedFile.contentHash)
         root[KEY_DEVICE_ID] = JsonValue.Str(normalizedFile.deviceId)
         root[KEY_SETTINGS] = settingsToJson(normalizedFile.settings)
         root[KEY_PARAGRAPHS] = paragraphsToJson(normalizedFile.document, normalizedFile.paragraphExtras)

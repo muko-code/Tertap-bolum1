@@ -34,11 +34,11 @@ internal class A5SettingsDialog(
     private val owner: WriterActivity,
     private val book: Book,
     private var page: Int,
+    private val snapshot: A5BookExportSnapshot,
 ) : Dialog(owner, R.style.TertapGuideSheet) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val lock = Mutex()
     private var pending: Job? = null
-    private val snapshot = owner.captureBookExportSnapshot(book)
     private val face = owner.fonts.face
     private val paginator by lazy { A5PageRenderer(owner, face) }
     private var layout = snapshot.layout

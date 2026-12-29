@@ -47,7 +47,11 @@ internal object TertapAndroidBridge {
         fontMode: FontMode,
         deviceId: String,
         preserved: TertapFile? = null,
-    ): TertapFile {
+    ): TertapFile = bookForStorage(book, fontMode, deviceId, preserved).withComputedHash()
+
+    // Storage resolves the title and computes its own canonical hash exactly once.
+    @JvmStatic
+    fun bookForStorage(book: Book, fontMode: FontMode, deviceId: String, preserved: TertapFile?): TertapFile {
         val paragraphs = ArrayList<StyledParagraph>()
         val paragraphExtras = ArrayList<Map<String, JsonValue>>()
 
@@ -101,7 +105,7 @@ internal object TertapAndroidBridge {
             document = TertapDocument(paragraphs),
             paragraphExtras = paragraphExtras,
             extraFields = rootExtras,
-        ).withComputedHash()
+        )
     }
 
     @JvmStatic

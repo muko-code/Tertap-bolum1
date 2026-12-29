@@ -20,6 +20,25 @@ class TertapStorageTest {
     val tempFolder = TemporaryFolder()
 
     @Test
+    fun conditionalSaveUsesCanonicalContentAndPreservesThePreviousBackup() {
+        val storage = TertapStorage(tempFolder.newFolder("conditional"))
+        val first = storage.save(TertapFile(title = "Book", updatedAt = 10L,
+            document = TertapDocument.fromText("First")))
+        val retry = storage.saveIfChanged(first.copy(updatedAt = 20L), first)
+        assertEquals(10L, retry.updatedAt)
+        assertFalse(storage.backupFile(first.documentId).exists())
+        // The caller's copy still carries the previous hash. Never trust it for changed content.
+        val second = storage.saveIfChanged(first.copy(updatedAt = 30L,
+            document = TertapDocument.fromText("Second")), first)
+        assertNotEquals(first.contentHash, second.contentHash)
+        assertEquals(TertapSerializer.computeContentHash(second), second.contentHash)
+        assertTrue(TertapSerializer.serialize(second).contentEquals(storage.primaryFile(first.documentId).readBytes()))
+        val metadata = second.copy(extraFields = mapOf("author" to JsonValue.Str("Writer")))
+        assertEquals(metadata.extraFields, storage.saveIfChanged(metadata, second).extraFields)
+        assertTrue(TertapSerializer.serialize(second).contentEquals(storage.backupFile(first.documentId).readBytes()))
+    }
+
+    @Test
     fun atomicSaveBackupRecoveryAndCorruptPrimaryNeverOverwritesHealthyBackup() {
         val baseDir = tempFolder.newFolder("app-data")
         val storage = TertapStorage(baseDir)

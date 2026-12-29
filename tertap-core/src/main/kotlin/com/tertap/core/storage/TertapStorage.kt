@@ -142,7 +142,11 @@ class TertapStorage @JvmOverloads constructor(
      * @return the saved [TertapFile] with canonical [TertapFile.contentHash] and resolved `deviceId`/`title`.
      */
     @Throws(IOException::class)
-    fun save(file: TertapFile): TertapFile = synchronized(ioLock) {
+    fun save(file: TertapFile): TertapFile = saveIfChanged(file, null)
+
+    /** [previous] is the last successfully persisted version, or null to force a write. */
+    @Throws(IOException::class)
+    fun saveIfChanged(file: TertapFile, previous: TertapFile?): TertapFile = synchronized(ioLock) {
         require(TertapFileFormat.isValidDocumentId(file.documentId)) {
             "Invalid documentId: '${file.documentId}'"
         }
@@ -154,9 +158,15 @@ class TertapStorage @JvmOverloads constructor(
             title = resolvedTitle,
             deviceId = resolvedDeviceId,
         ).withComputedHash()
-        val newBytes = TertapSerializer.serialize(prepared)
-
         val primary = primaryFile(prepared.documentId)
+        // Root metadata (including author and status) is outside the canonical content hash.
+        if (previous != null && previous.documentId == prepared.documentId &&
+            previous.contentHash == prepared.contentHash && previous.extraFields == prepared.extraFields &&
+            previous.schemaVersion == prepared.schemaVersion && previous.createdAt == prepared.createdAt &&
+            primary.isFile
+        ) return@synchronized previous
+
+        val newBytes = TertapSerializer.serializePrepared(prepared)
         val backup = backupFile(prepared.documentId)
         val primaryTmp = File(documentsDir, "${prepared.documentId}${TertapFileFormat.FILE_EXTENSION}$TMP_SUFFIX")
         val backupTmp = File(documentsDir, "${prepared.documentId}${TertapFileFormat.BACKUP_EXTENSION}$TMP_SUFFIX")

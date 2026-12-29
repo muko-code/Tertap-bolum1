@@ -144,15 +144,6 @@ final class BookStore {
         return TertapAndroidBridge.bookToTertapFile(book, mode, "", preservedFiles.get(book.id));
     }
 
-    TertapFile toTertapFile(Book b, FontMode fontMode) {
-        return TertapAndroidBridge.bookToTertapFile(
-            b,
-            fontMode,
-            sessions().deviceId(),
-            preservedFiles.get(b.id)
-        );
-    }
-
     void write(Book b) throws Exception {
         TertapFile existing = preservedFiles.get(b.id);
         FontMode mode = existing != null ? existing.getSettings().getFontMode() : FontMode.DEFAULT;
@@ -160,8 +151,13 @@ final class BookStore {
     }
 
     TertapFile write(Book b, FontMode fontMode, float scrollYPt) throws Exception {
-        TertapFile file = toTertapFile(b, fontMode);
-        TertapFile saved = storage.save(file);
+        return write(b, fontMode, scrollYPt, false);
+    }
+
+    TertapFile write(Book b, FontMode fontMode, float scrollYPt, boolean skipUnchanged) throws Exception {
+        TertapFile previous = preservedFiles.get(b.id);
+        TertapFile file = TertapAndroidBridge.bookForStorage(b, fontMode, sessions().deviceId(), previous);
+        TertapFile saved = storage.saveIfChanged(file, skipUnchanged ? previous : null);
         preservedFiles.put(saved.getDocumentId(), saved);
         writeSession(b, scrollYPt);
         return saved;

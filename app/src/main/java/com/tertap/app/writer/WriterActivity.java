@@ -425,7 +425,9 @@ public class WriterActivity extends AppCompatActivity {
         if (editorView != null) editorView.finishComposingAndBlur();
         if (bar.input != null) bar.input.clearFocus();
         hideKeyboard();
-        A5SettingsDialog dialog = new A5SettingsDialog(this, target, page);
+        if (!saves.flushNow()) return;
+        A5BookExportSnapshot snapshot = printSnapshot(target, hyphens, letterFlex, A5Preferences.load(prefs, target.id));
+        A5SettingsDialog dialog = new A5SettingsDialog(this, target, page, snapshot);
         dialog.setOnDismissListener(d -> {
             if (activeA5 == dialog) activeA5 = null;
         });
@@ -802,7 +804,6 @@ public class WriterActivity extends AppCompatActivity {
         if (editorView != null) editorView.finishComposingAndBlur();
         book = null;
         totalWords = 0;
-        saves.bind(null);
         prefs.edit().remove("open").apply();
         store.sessions().setLastDocumentId(null);
         syncingEditor = true;
@@ -839,7 +840,6 @@ public class WriterActivity extends AppCompatActivity {
             }
         }
         bindEditorToCurrentPage(savedScrollYPt);
-        saves.bind(book);
         if (page >= 0) {
             saves.save(book);
         }
