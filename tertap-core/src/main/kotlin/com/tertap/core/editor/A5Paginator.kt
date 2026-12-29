@@ -34,6 +34,7 @@ data class A5PrintSpec @JvmOverloads constructor(
     val h3FontSizePt: Float = 11.2f,
     val footerBaselineYPt: Float = 567f,
     val footerFontSizePt: Float = 9.0f,
+    val mirrorMargins: Boolean = true,
 ) {
     init {
         require(pageWidthPt > 0f && pageHeightPt > 0f) { "A5 page dimensions must be positive" }
@@ -53,11 +54,11 @@ data class A5PrintSpec @JvmOverloads constructor(
 
     /** Left margin in `pt` for 1-based [bodyPageNumber] (odd/recto = inner `57 pt`, even/verso = outer `45 pt`). */
     fun leftMarginForPage(bodyPageNumber: Int): Float =
-        if (bodyPageNumber % 2 == 1) marginInnerPt else marginOuterPt
+        if (!mirrorMargins || bodyPageNumber % 2 == 1) marginInnerPt else marginOuterPt
 
     /** Right margin in `pt` for 1-based [bodyPageNumber] (odd/recto = outer `45 pt`, even/verso = inner `57 pt`). */
     fun rightMarginForPage(bodyPageNumber: Int): Float =
-        if (bodyPageNumber % 2 == 1) marginOuterPt else marginInnerPt
+        if (!mirrorMargins || bodyPageNumber % 2 == 1) marginOuterPt else marginInnerPt
 
     /** Converts this print spec into a [ViewportLayoutConfig] in `pt` for [KnuthPlassLayoutProvider]. */
     @JvmOverloads
@@ -98,6 +99,12 @@ data class A5PrintSpec @JvmOverloads constructor(
 
         @JvmField
         val DEFAULT = A5PrintSpec()
+
+        // Keep existing PDF geometry (PNG historically uses DEFAULT).
+        val PDF = DEFAULT.copy(
+            marginTopPt = 43f, marginBottomPt = 58f,
+            marginInnerPt = 48f, marginOuterPt = 38f, maxLinesPerPage = 34,
+        )
     }
 }
 

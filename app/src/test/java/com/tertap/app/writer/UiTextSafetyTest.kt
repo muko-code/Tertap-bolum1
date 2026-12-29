@@ -40,7 +40,7 @@ class UiTextSafetyTest {
             })
             val registry = TertapCommandRegistry(context)
             TertapCommandRegistry.categories().forEach { safe("category", context.getString(it.label)) }
-            assertEquals(70, registry.entries().size)
+            assertEquals(71, registry.entries().size)
             registry.entries().forEach {
                 safe("command", it.display)
                 safe(it.display, it.description)

@@ -116,5 +116,22 @@ data class A5PageMetrics(
 
         @JvmField
         val DEFAULT = A5PageMetrics()
+
+        /** Preserve the exact legacy point values for fields the reader has not adjusted. */
+        fun forBook(layout: A5BookLayout): A5PageMetrics {
+            val base = A5PrintSpec.PDF
+            return A5PageMetrics(
+                pageWidthPt = base.pageWidthPt, pageHeightPt = base.pageHeightPt,
+                bodyFontSizePt = base.bodyFontSizePt,
+                marginTopPt = layout.topMm?.times(PT_PER_MM) ?: base.marginTopPt,
+                marginBottomPt = layout.bottomMm?.times(PT_PER_MM) ?: base.marginBottomPt,
+                marginLeftPt = layout.leftMm?.times(PT_PER_MM) ?: base.marginInnerPt,
+                marginRightPt = layout.rightMm?.times(PT_PER_MM) ?: base.marginOuterPt,
+                lineHeightPt = layout.linePercent?.let { base.bodyFontSizePt * it / 100f }
+                    ?: base.lineHeightPt,
+            )
+        }
+
+        const val PT_PER_MM = 72f / 25.4f
     }
 }

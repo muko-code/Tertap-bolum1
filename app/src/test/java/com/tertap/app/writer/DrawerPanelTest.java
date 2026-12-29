@@ -94,6 +94,21 @@ public class DrawerPanelTest {
         assertEquals(status.getTop(), panel.getBottom());
     }
 
+    @Test public void a5IsBookOnlyAndUsesTheSelectedBook() {
+        select(0);
+        assertNull(find(panel, "A5 AYARLARI"));
+        select(1);
+        tap("A5 AYARLARI");
+        assertFalse(panel.isOpen());
+        assertTrue(a.activeA5.isShowing());
+        View root = a.activeA5.getWindow().getDecorView();
+        assertNotNull(find(root, "Kitap Sayfa Ayarları"));
+        assertNotNull(find(root, "~/gece"));
+        assertNotNull(find(root, "KILAVUZ"));
+        assertNotNull(find(root, "EŞİTLE"));
+        a.activeA5.dismiss();
+    }
+
     @Test public void labelsInfoAndBack() {
         assertNotNull(find(row(0), "raf 1"));
         assertNotNull(find(row(1), "kitap 1 - 1 sayfa"));

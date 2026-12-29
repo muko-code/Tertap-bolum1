@@ -27,6 +27,7 @@ import com.tertap.core.text.Graphemes;
 import com.tertap.core.document.StyledParagraph;
 import com.tertap.core.document.TertapDocument;
 import com.tertap.core.editor.A5Page;
+import com.tertap.core.editor.A5BookLayout;
 import com.tertap.core.editor.A5PaginationResult;
 import com.tertap.core.editor.A5SourceParagraph;
 import com.tertap.core.editor.ParagraphAlign;
@@ -104,6 +105,7 @@ public class WriterActivity extends AppCompatActivity {
     TertapCommandRegistry commands;
     WriterColors colors;
     CommandGuideSheet activeGuideSheet;
+    A5SettingsDialog activeA5;
     SharedPreferences prefs;
     TertapFontManager fonts;
     private final ExecutorService ownedExportExecutor = Executors.newSingleThreadExecutor(r -> {
@@ -380,10 +382,10 @@ public class WriterActivity extends AppCompatActivity {
 
     private A5BookExportSnapshot captureBookExportSnapshot(Book target, boolean hyphens, boolean letterFlex) {
         if (target == book) saves.flushNow();
-        return printSnapshot(target, hyphens, letterFlex);
+        return printSnapshot(target, hyphens, letterFlex, A5Preferences.load(prefs, target.id));
     }
 
-    static A5BookExportSnapshot printSnapshot(Book target, boolean hyphens, boolean letterFlex) {
+    static A5BookExportSnapshot printSnapshot(Book target, boolean hyphens, boolean letterFlex, A5BookLayout layout) {
         List<A5SourceParagraph> paragraphs = new ArrayList<>();
         int docOffset = 0;
         int cursorCharOffset = 0;
@@ -413,8 +415,22 @@ public class WriterActivity extends AppCompatActivity {
             paragraphs,
             cursorCharOffset,
             hyphens,
-            letterFlex
+            letterFlex,
+            layout
         );
+    }
+
+    void openA5(Book target, int page) {
+        if (activeA5 != null) activeA5.dismiss();
+        if (editorView != null) editorView.finishComposingAndBlur();
+        if (bar.input != null) bar.input.clearFocus();
+        hideKeyboard();
+        A5SettingsDialog dialog = new A5SettingsDialog(this, target, page);
+        dialog.setOnDismissListener(d -> {
+            if (activeA5 == dialog) activeA5 = null;
+        });
+        activeA5 = dialog;
+        dialog.show();
     }
 
     void sharePdf(Book target) {
@@ -607,6 +623,7 @@ public class WriterActivity extends AppCompatActivity {
     }
 
     @Override protected void onDestroy() {
+        if (activeA5 != null) activeA5.dismiss();
         if (activeGuideSheet != null && activeGuideSheet.isShowing()) {
             activeGuideSheet.dismiss();
         }
@@ -1558,6 +1575,16 @@ public class WriterActivity extends AppCompatActivity {
             }
             if (book == null) return fail(getString(R.string.open_first));
             switch (cmd) {
+                case "a5":
+                    int requested;
+                    try {
+                        requested = arg.isEmpty() ? 1 : Integer.parseInt(arg);
+                    } catch (NumberFormatException invalid) {
+                        return fail(getString(R.string.a5_invalid));
+                    }
+                    if (requested < 1) return fail(getString(R.string.a5_invalid));
+                    openA5(book, requested);
+                    return true;
                 case "kaydet":
                     saves.flushNow();
                     feedback(getString(R.string.saved), false);

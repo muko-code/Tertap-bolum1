@@ -125,7 +125,7 @@ public class AppLanguageTest {
         assertEquals("Tertap Guide", owner.book.title);
         assertEquals("new ", owner.commands.entries().get(2).fill);
         assertEquals("language", owner.commands.entries().get(42).fill);
-        assertEquals("?", owner.commands.entries().get(69).display);
+        assertEquals("?", owner.commands.entries().get(owner.commands.entries().size() - 1).display);
         assertFalse(owner.command("boyut 5"));
         assertEquals("usage: size <10-32>", owner.lastFeedback());
         assertEnglishPolicy(owner);

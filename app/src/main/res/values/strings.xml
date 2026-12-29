@@ -546,6 +546,26 @@
         <item>Smart punctuation</item>
         <item>"punctuation "</item>
     </string-array>
+    <string name="a5_settings">A5 SETTINGS</string>
+    <string name="a5_title">Book page settings</string>
+    <string name="a5_guides">GUIDES</string>
+    <string name="a5_top">TOP</string>
+    <string name="a5_bottom">BOTTOM</string>
+    <string name="a5_left">LEFT</string>
+    <string name="a5_right">RIGHT</string>
+    <string name="a5_line">LINE</string>
+    <string name="a5_equal">EQUAL</string>
+    <string name="a5_reset">RESET</string>
+    <string name="a5_saved">A5 settings saved</string>
+    <string name="a5_equalized">Margins equalized</string>
+    <string name="a5_restored">Reset to default A5 layout</string>
+    <string name="a5_invalid">Invalid A5 page</string>
+    <string name="a5_error">Could not prepare A5 preview</string>
+    <string-array name="cmd_a5">
+        <item>a5 (Page)</item>
+        <item>Open A5 page settings and preview</item>
+        <item>"a5 "</item>
+    </string-array>
     <string-array name="cmd_language">
         <item>language</item>
         <item>Switch app language</item>

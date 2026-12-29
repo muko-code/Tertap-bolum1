@@ -85,6 +85,7 @@ final class Shelves {
     }
 
     void forget(Book book) {
-        prefs.edit().remove(MEMBER + book.id).remove("wordGoal:" + book.id).apply();
+        prefs.edit().remove(MEMBER + book.id).remove("wordGoal:" + book.id)
+            .remove(A5Preferences.key(book.id)).apply();
     }
 }

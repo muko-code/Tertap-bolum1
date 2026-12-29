@@ -1,5 +1,6 @@
 package com.tertap.core.editor
 
+import com.tertap.core.editor.A5BookLayout.Field
 import com.tertap.core.document.RunStyle
 import com.tertap.core.document.StyledParagraph
 import com.tertap.core.document.TertapDocument
@@ -348,5 +349,56 @@ class A5PaginatorTest {
                 result.pages[0].lines.last().visualLine.endsWithHyphen,
             )
         }
+    }
+
+    @Test fun customMeasuresUsePointsAndDynamicallyReflowTheBook() {
+        val paragraphs = List(90) { A5SourceParagraph(StyledParagraph.plain("Part $it")) }
+        fun paginate(layout: A5BookLayout) = A5Paginator.paginate(
+            paragraphs, measurer, spec = layout.printSpec(), hyphenationEnabled = false,
+        )
+        val compact = A5BookLayout(8, 8, 10, 15, 110)
+        val airy = A5BookLayout(35, 35, 12, 30, 200)
+        val densePages = paginate(compact)
+        val airyPages = paginate(airy)
+        assertEquals(47, densePages.spec.maxLinesPerPage)
+        assertEquals(18, airyPages.spec.maxLinesPerPage)
+        assertEquals(2, densePages.bodyPageCount)
+        assertEquals(5, airyPages.bodyPageCount)
+        assertNull(airyPages.bodyPage(6))
+        assertEquals(90, airyPages.pages.sumOf { it.lines.size })
+        for (layout in listOf(compact, airy)) {
+            val metrics = A5PageMetrics.forBook(layout)
+            val result = paginate(layout)
+            val spec = result.spec
+            assertEquals(420f, spec.pageWidthPt, 0f)
+            assertEquals(595f, spec.pageHeightPt, 0f)
+            assertEquals(metrics.linesPerPage, spec.maxLinesPerPage)
+            assertEquals(metrics.contentWidthPt, spec.contentWidthPt, .001f)
+            assertTrue(spec.footerBaselineYPt > spec.pageHeightPt - spec.marginBottomPt + 9)
+            for (page in result.pages) {
+                assertEquals(layout.leftMm!! * 72f / 25.4f, page.marginLeftPt, .001f)
+                assertEquals(layout.rightMm!! * 72f / 25.4f, page.marginRightPt, .001f)
+                assertTrue(page.lines.last().visualLine.bottomYPt <= spec.pageHeightPt - spec.marginBottomPt)
+                assertEquals(metrics.lineHeightPt,
+                    page.lines[1].visualLine.baselineYPt - page.lines[0].visualLine.baselineYPt, .001f)
+            }
+        }
+    }
+
+    @Test fun layoutStepsClampWithoutDriftAndEqualUsesLastEdgeOrLeft() {
+        var layout = A5BookLayout(10, 15, 18, 22, 140)
+        assertEquals(A5BookLayout(18, 18, 18, 18, 140), layout.equalized(null, 1))
+        layout = layout.step(Field.RIGHT, -1, 2).step(Field.LINE, 1, 2)
+        assertEquals(A5BookLayout(21, 21, 21, 21, 145), layout.equalized(Field.RIGHT, 2))
+        repeat(40) {
+            for (field in Field.values()) layout = layout.step(field, 1, 1)
+        }
+        assertEquals(A5BookLayout(35, 35, 35, 35, 200), layout)
+        repeat(40) {
+            for (field in Field.values()) layout = layout.step(field, -1, 2)
+        }
+        assertEquals(A5BookLayout(8, 8, 8, 8, 110), layout)
+        assertEquals(A5PrintSpec.PDF, A5BookLayout.DEFAULT.printSpec())
+        assertEquals(38f, A5BookLayout.DEFAULT.printSpec().leftMarginForPage(2), 0f)
     }
 }

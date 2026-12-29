@@ -546,6 +546,26 @@
         <item>Otomatik Türkçe noktalama</item>
         <item>"noktalama "</item>
     </string-array>
+    <string name="a5_settings">A5 AYARLARI</string>
+    <string name="a5_title">Kitap Sayfa Ayarları</string>
+    <string name="a5_guides">KILAVUZ</string>
+    <string name="a5_top">ÜST</string>
+    <string name="a5_bottom">ALT</string>
+    <string name="a5_left">SOL</string>
+    <string name="a5_right">SAĞ</string>
+    <string name="a5_line">SATIR</string>
+    <string name="a5_equal">EŞİTLE</string>
+    <string name="a5_reset">SIFIRLA</string>
+    <string name="a5_saved">A5 ayarları kaydedildi</string>
+    <string name="a5_equalized">Kenar boşlukları eşitlendi</string>
+    <string name="a5_restored">Varsayılan A5 ölçülerine dönüldü</string>
+    <string name="a5_invalid">Geçersiz A5 sayfası</string>
+    <string name="a5_error">A5 önizlemesi hazırlanamadı</string>
+    <string-array name="cmd_a5">
+        <item>a5 (Sayfa)</item>
+        <item>A5 sayfa ayarlarını ve önizlemeyi aç</item>
+        <item>"a5 "</item>
+    </string-array>
     <string-array name="cmd_language">
         <item>dil</item>
         <item>Uygulama dilini değiştir</item>

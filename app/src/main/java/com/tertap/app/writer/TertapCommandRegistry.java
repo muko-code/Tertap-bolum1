@@ -112,7 +112,7 @@ final class TertapCommandRegistry {
 
     private static final Map<String, String> ALIASES = new HashMap<>();
     private static final Set<String> HEADS = new HashSet<>(Arrays.asList(
-        "dil", "renkler", "lisans", "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "yazitipi", "font",
+        "a5", "dil", "renkler", "lisans", "rehber", "yardim", "kilavuz", "yeni", "ac", "kitaplar", "sil", "boyut", "punto", "yazi", "yazitipi", "font",
         "tireleme", "esneklik", "noktalama", "ice", "disa", "kaydet", "kapat", "duraklat", "bitir", "devam", "git",
         "sayfa", "sonraki", "onceki", "bolum", "bul", "degistir", "hizala", "isim", "ad", "yazar",
         "raf paylas", "kitap paylas", "sayfa paylas",
@@ -368,6 +368,7 @@ final class TertapCommandRegistry {
         list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_flex), true));
         list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_punctuation), true));
         list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_language), true));
+        list.add(new Entry(Category.GORUNUM, resources.getStringArray(R.array.cmd_a5), true));
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_words), true));
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_focus), true));
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_save), true));

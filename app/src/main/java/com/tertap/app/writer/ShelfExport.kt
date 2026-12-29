@@ -94,7 +94,10 @@ internal class ShelfExport(owner: WriterActivity) {
 
     private val renderer by lazy { A5PageRenderer(context, face) }
 
-    private fun snapshot(book: Book) = WriterActivity.printSnapshot(book, hyphens, flex)
+    private val prefs = owner.prefs
+    private fun snapshot(book: Book) = WriterActivity.printSnapshot(
+        book, hyphens, flex, A5Preferences.load(prefs, book.id)
+    )
 
     private fun document(book: Book, format: Format, out: OutputStream) {
         when (format) {

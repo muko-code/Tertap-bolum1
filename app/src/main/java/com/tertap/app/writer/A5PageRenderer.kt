@@ -10,6 +10,7 @@ import android.text.TextPaint
 import com.tertap.core.document.RunStyle
 import com.tertap.core.document.StyledParagraph
 import com.tertap.core.editor.A5CoverPage
+import com.tertap.core.editor.A5BookLayout
 import com.tertap.core.editor.A5Page
 import com.tertap.core.editor.A5PaginationResult
 import com.tertap.core.editor.A5Paginator
@@ -39,6 +40,7 @@ data class A5BookExportSnapshot(
     val cursorCharOffset: Int,
     val hyphenationEnabled: Boolean,
     val microTypographyEnabled: Boolean,
+    val layout: A5BookLayout = A5BookLayout.DEFAULT,
 )
 
 /**
@@ -156,13 +158,14 @@ class A5PageRenderer @JvmOverloads constructor(context: Context, face: WritingFa
         style = Paint.Style.STROKE
     }
 
-    fun paginatePdf(snapshot: A5BookExportSnapshot): A5PaginationResult = paginate(snapshot, PDF_SPEC)
+    fun paginatePdf(snapshot: A5BookExportSnapshot): A5PaginationResult = paginate(snapshot, snapshot.layout.printSpec())
 
     /** Paginates [snapshot] using the exact same print [TextMeasurer] used for drawing. */
     @JvmOverloads
     fun paginate(
         snapshot: A5BookExportSnapshot,
-        spec: A5PrintSpec = A5PrintSpec.DEFAULT,
+        spec: A5PrintSpec = if (snapshot.layout == A5BookLayout.DEFAULT) A5PrintSpec.DEFAULT
+            else snapshot.layout.printSpec(),
     ): A5PaginationResult = A5Paginator.paginate(
         paragraphs = snapshot.paragraphs,
         measurer = measurer,
@@ -432,15 +435,6 @@ class A5PageRenderer @JvmOverloads constructor(context: Context, face: WritingFa
     }
 
     companion object {
-        // PDF only. The 494 pt body fits 34 unchanged 14.5 pt lines above the footer.
-        private val PDF_SPEC = A5PrintSpec.DEFAULT.copy(
-            marginTopPt = 43f,
-            marginInnerPt = 48f,
-            marginOuterPt = 38f,
-            marginBottomPt = 58f,
-            maxLinesPerPage = 34,
-        )
-
         private const val DIVIDER_DISPLAY = "* * *"
         private const val VIRTUAL_HYPHEN = "-"
 

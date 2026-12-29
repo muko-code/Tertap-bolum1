@@ -211,6 +211,11 @@ final class DrawerPanel extends LinearLayout {
         body.addView(title, -1, -2);
         action(owner.getString(R.string.panel_info), this::info);
         action(owner.getString(R.string.panel_share), this::share);
+        if (book != null) action(owner.getString(R.string.a5_settings), () -> {
+            Book target = book;
+            close();
+            owner.openA5(target, 1);
+        });
         if (Shelves.OTHER.equals(shelf)) return;
         action(owner.getString(R.string.panel_rename), this::rename);
         if (book != null) action(owner.getString(R.string.panel_move), this::move);
