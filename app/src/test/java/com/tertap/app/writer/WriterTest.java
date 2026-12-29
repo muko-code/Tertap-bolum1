@@ -76,6 +76,32 @@ public class WriterTest {
         assertTrue(org.robolectric.shadows.ShadowDialog.getLatestDialog().isShowing());
     }
 
+    @Test public void unchangedParagraphsKeepTheirWordsAcrossTypingSplitUndoAndRedo() {
+        InputConnection input = ic();
+        input.commitText("İlk söz\norta\nson satır", 1);
+        Paragraph first = b.page().lines.get(0);
+        Paragraph middle = b.page().lines.get(1);
+        Paragraph last = b.page().lines.get(2);
+        assertEquals(5, activity.words());
+        input.setSelection(12, 12);
+        input.commitText(" yeni", 1);
+        assertSame(first, b.page().lines.get(0));
+        assertNotSame(middle, b.page().lines.get(1));
+        assertSame(last, b.page().lines.get(2));
+        assertEquals(6, activity.words());
+        assertEquals(9, b.lastCursorOffset);
+        input.commitText("\niki kelime", 1);
+        assertSame(last, b.page().lines.get(3));
+        assertEquals(8, activity.words());
+        activity.editorUndo(false);
+        assertSame(last, b.page().lines.get(2));
+        assertEquals(6, activity.words());
+        activity.editorUndo(true);
+        assertSame(first, b.page().lines.get(0));
+        assertSame(last, b.page().lines.get(3));
+        assertEquals(8, activity.words());
+    }
+
     @Test public void splitJoinUndo() {
         InputConnection input = ic();
         input.commitText("abcç", 1);

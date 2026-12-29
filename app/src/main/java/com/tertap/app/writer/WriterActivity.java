@@ -700,7 +700,9 @@ public class WriterActivity extends AppCompatActivity {
     private void syncBookPageFromDocument(TertapDocument doc, int cursorOffset) {
         if (book == null) return;
         List<Paragraph> existing = book.page().lines;
-        List<Paragraph> updated = new ArrayList<>(doc.getParagraphCount());
+        int delta = doc.getParagraphCount() - existing.size();
+        // Most edits leave the paragraph count unchanged. Only splits/joins need a new list.
+        List<Paragraph> updated = delta == 0 ? existing : new ArrayList<>(doc.getParagraphCount());
         for (int i = 0; i < doc.getParagraphCount(); i++) {
             StyledParagraph sp = doc.paragraph(i);
             ParagraphFormat format = doc.getParagraphFormats().get(i);
@@ -711,13 +713,31 @@ public class WriterActivity extends AppCompatActivity {
                 case CENTER: align = Align.C; break;
                 default: align = Align.J;
             }
-            updated.add(new Paragraph(sp, align, format.getFirstLineIndent()));
+            boolean indent = format.getFirstLineIndent();
+            Paragraph line = reusableLine(existing, i, sp, align, indent);
+            if (line == null && delta != 0) {
+                // An unchanged suffix moves with an insertion or deletion before it.
+                line = reusableLine(existing, i - delta, sp, align, indent);
+            }
+            if (line == null) line = new Paragraph(sp, align, indent);
+            if (delta != 0) updated.add(line);
+            else if (line != existing.get(i)) existing.set(i, line);
         }
-        if (updated.isEmpty()) updated.add(new Paragraph(""));
-        existing.clear();
-        existing.addAll(updated);
+        if (updated != existing) {
+            existing.clear();
+            existing.addAll(updated);
+        }
+        if (existing.isEmpty()) existing.add(new Paragraph(""));
         updateBookCursorFromOffset(doc, cursorOffset);
         recountWords();
+    }
+
+    private static Paragraph reusableLine(List<Paragraph> lines, int index, StyledParagraph styled,
+                                          Align align, boolean indent) {
+        if (index < 0 || index >= lines.size()) return null;
+        Paragraph old = lines.get(index);
+        return old.align == align && old.indent == indent
+            && (old.styled == styled || old.styled.equals(styled)) ? old : null;
     }
 
     private void updateBookCursorFromOffset(TertapDocument doc, int cursorOffset) {
