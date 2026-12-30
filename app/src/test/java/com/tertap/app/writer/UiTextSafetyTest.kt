@@ -40,7 +40,10 @@ class UiTextSafetyTest {
             })
             val registry = TertapCommandRegistry(context)
             TertapCommandRegistry.categories().forEach { safe("category", context.getString(it.label)) }
-            assertEquals(71, registry.entries().size)
+            assertEquals(73, registry.entries().size)
+            val docx = if (language == "tr") setOf("dışa aktar docx", "gönder docx")
+                else setOf("export docx", "share docx")
+            assertEquals(docx, registry.entries().map { it.display }.filter { it.endsWith(" docx") }.toSet())
             registry.entries().forEach {
                 safe("command", it.display)
                 safe(it.display, it.description)

@@ -59,6 +59,8 @@ public class WriterActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Intent> savePdf = exportLauncher("pdf");
     private final ActivityResultLauncher<Intent> savePng = exportLauncher("png");
 
+    private final ActivityResultLauncher<Intent> saveDocx = exportLauncher("docx");
+
     private ActivityResultLauncher<Intent> exportLauncher(String kind) {
         return registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             Bundle job = pending.getBundle(kind);
@@ -546,6 +548,22 @@ public class WriterActivity extends AppCompatActivity {
         }
 
         WritingFace face = WritingFace.fromId(job.getString(WritingFace.KEY));
+        if ("docx".equals(kind)) {
+            Book copy = target.snapshot();
+            ShelfExport exporter = new ShelfExport(this);
+            FontMode mode = FontMode.fromId(job.getString("font"));
+            exportExecutor().execute(() -> {
+                try (java.io.OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                    if (out == null) throw new java.io.IOException();
+                    exporter.writeDocx(copy, out, null, face, mode);
+                } catch (Exception ex) {
+                    postUiIfAlive(() -> feedback(getString(R.string.export_failed), true));
+                    return;
+                }
+                postUiIfAlive(() -> feedback(getString(R.string.docx_ready), false));
+            });
+            return;
+        }
         boolean pdf = "pdf".equals(kind);
         A5BookExportSnapshot snapshot = captureBookExportSnapshot(target, job.getBoolean("hyphens"), job.getBoolean("flex"));
         feedback(getString(pdf ? R.string.pdf_preparing : R.string.png_preparing), false);
@@ -661,7 +679,7 @@ public class WriterActivity extends AppCompatActivity {
         totalWords = count;
     }
 
-    private static ParagraphAlign toParagraphAlign(Align align) {
+    static ParagraphAlign toParagraphAlign(Align align) {
         switch (align) {
             case L: return ParagraphAlign.LEFT;
             case C: return ParagraphAlign.CENTER;
@@ -1914,6 +1932,7 @@ public class WriterActivity extends AppCompatActivity {
         String fmt = normalize(tokens[0]);
         if (tokens.length == 1) {
             if (fmt.equals("tertap")) { shareTertap(book); return true; }
+            if (fmt.equals("docx")) return shareSelection("kitap paylas", fmt);
             if (fmt.equals("txt")) { shareTxt(book); return true; }
             if (fmt.equals("pdf")) { sharePdf(book); return true; }
             if (fmt.equals("png")) return sharePng(book, null);
@@ -1939,6 +1958,13 @@ public class WriterActivity extends AppCompatActivity {
         String fmt = normalize(rawTokens[idx]);
         if (remaining == 1) {
             if (fmt.equals("tertap")) { requestExportDocument(book); return true; }
+            if (fmt.equals("docx")) {
+                if (book == null) return fail(getString(R.string.open_first));
+                if (!saves.flushNow()) return false;
+                launchExport("docx", book, 0, saveDocx,
+                    ShelfExport.createDocxIntent(book.title, getString(R.string.book)));
+                return true;
+            }
             if (fmt.equals("pdf")) { requestExportPdf(book); return true; }
             if (fmt.equals("png")) return requestExportPng(book, null);
             return usageError(cmd);

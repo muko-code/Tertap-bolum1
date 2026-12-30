@@ -5,6 +5,10 @@ import android.content.ClipData
 import android.content.Intent
 import androidx.core.content.FileProvider
 import com.tertap.core.editor.A5Paginator
+import com.tertap.core.editor.A5SourceParagraph
+import com.tertap.core.editor.ParagraphFormat
+import com.tertap.core.export.DocxExporter
+import com.tertap.core.typography.FontMode
 import com.tertap.core.storage.TertapSerializer
 import kotlinx.coroutines.*
 import java.io.File
@@ -24,7 +28,7 @@ internal class ShelfExport(owner: WriterActivity) {
     private val hyphens = owner.hyphens
     private val flex = owner.letterFlex
 
-    enum class Format { TERTAP, TXT, PDF, PNG }
+    enum class Format { TERTAP, TXT, PDF, PNG, DOCX }
 
     interface Listener {
         fun progress(done: Int, total: Int)
@@ -65,6 +69,13 @@ internal class ShelfExport(owner: WriterActivity) {
             return Runnable { job.cancel() }
         }
 
+        @JvmStatic fun createDocxIntent(title: String, fallback: String) =
+            Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = DocxExporter.MIME
+                putExtra(Intent.EXTRA_TITLE, safeName(title, fallback) + ".docx")
+            }
+
         private fun safeName(raw: String, fallback: String): String {
             val name = Normalizer.normalize(raw, Normalizer.Form.NFC)
                 .replace(Regex("""[\p{Cc}\\/:*?"<>|]"""), "_")
@@ -83,6 +94,7 @@ internal class ShelfExport(owner: WriterActivity) {
                 "zip" -> "application/zip"
                 "txt" -> "text/plain"
                 "png" -> "image/png"
+                "docx" -> DocxExporter.MIME
                 "pdf" -> "application/pdf"
                 else -> "application/vnd.tertap+json"
             }
@@ -100,9 +112,24 @@ internal class ShelfExport(owner: WriterActivity) {
         book, hyphens, flex, A5Preferences.load(prefs, book.id)
     )
 
+    fun writeDocx(book: Book, out: OutputStream, selected: List<Int>?,
+                  writingFace: WritingFace, mode: FontMode) {
+        val family = if (writingFace == WritingFace.DEFAULT) mode.label else context.getString(writingFace.title)
+        val pages = selected?.map { book.pages[it - 1] } ?: book.pages
+        DocxExporter.write(out, book.title, book.author, family,
+            if (AppLanguage.isTurkish(context)) "tr-TR" else "en-US",
+            A5Preferences.load(prefs, book.id), pages.map { page ->
+                page.lines.map { line ->
+                    A5SourceParagraph(line.styled, ParagraphFormat(
+                        WriterActivity.toParagraphAlign(line.align), line.indent))
+                }
+            })
+    }
+
     private fun document(book: Book, format: Format, out: OutputStream) {
         when (format) {
             Format.TERTAP -> out.write(TertapSerializer.serialize(store.externalCopy(book, font)))
+            Format.DOCX -> writeDocx(book, out, null, face, font)
             Format.TXT -> out.write(WriterActivity.buildPlainText(book).toByteArray())
             Format.PDF -> renderer.renderPdf(renderer.paginatePdf(snapshot(book)), out)
             Format.PNG -> error("PNG requires page output")
@@ -143,6 +170,7 @@ internal class ShelfExport(owner: WriterActivity) {
                 when {
                     format == Format.PNG -> pageImage(book, numbers.single(), out)
                     selected == null -> document(book, format, out)
+                    format == Format.DOCX -> writeDocx(book, out, numbers, face, font)
                     format == Format.TXT -> numbers.forEachIndexed { i, n ->
                         ensureActive()
                         if (i > 0) out.write("\n\n".toByteArray())
@@ -191,7 +219,7 @@ internal class ShelfExport(owner: WriterActivity) {
                     while (!used.add(name.lowercase(Locale.ROOT))) name = "$base (${++number})"
                     val path = "$root/$name"
                     when (format) {
-                        Format.TERTAP, Format.TXT, Format.PDF ->
+                        Format.TERTAP, Format.TXT, Format.PDF, Format.DOCX ->
                             zip.entry("$path.${format.name.lowercase()}") { document(book, format, zip) }
                         Format.PNG -> {
                             zip.setLevel(0)

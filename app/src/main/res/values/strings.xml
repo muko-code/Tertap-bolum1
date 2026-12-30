@@ -279,9 +279,9 @@
     <string name="usage_kelime">usage: words &lt;count&gt;</string>
     <string name="usage_odak">usage: focus &lt;min&gt;</string>
     <string name="usage_tasi">usage: move [book] &gt; &lt;shelf&gt; or move [from] &lt;to&gt;</string>
-    <string name="usage_raf_paylas">usage: share shelf (Shelf) [tertap|txt|pdf|png|text]</string>
-    <string name="usage_kitap_paylas">usage: share book [Book] [tertap|txt|pdf|png]</string>
-    <string name="usage_sayfa_paylas">usage: share pages (Pages) [png|pdf|txt]</string>
+    <string name="usage_raf_paylas">usage: share shelf (Shelf) [tertap|txt|pdf|png|docx|text]</string>
+    <string name="usage_kitap_paylas">usage: share book [Book] [tertap|txt|pdf|png|docx]</string>
+    <string name="usage_sayfa_paylas">usage: share pages (Pages) [png|pdf|txt|docx]</string>
     <string name="usage_raf">usage: shelf new &lt;name&gt; or shelf delete &lt;name&gt;</string>
     <string name="usage_yeni">usage: new &lt;title&gt;</string>
     <string name="usage_ac">usage: open &lt;title&gt;</string>
@@ -292,7 +292,7 @@
     <string name="usage_esneklik">usage: flex on/off</string>
     <string name="usage_noktalama">usage: punctuation on/off</string>
     <string name="usage_ice">usage: import</string>
-    <string name="usage_disa">usage: export [pdf/png [no]]</string>
+    <string name="usage_disa">usage: export [docx/pdf/png [no]]</string>
     <string name="usage_git">usage: go &lt;page no&gt;</string>
     <string name="usage_sayfa">usage: page &lt;no&gt;/new/delete</string>
     <string name="usage_bolum">usage: chapter &lt;title&gt;/new &lt;title&gt;</string>
@@ -301,7 +301,7 @@
     <string name="usage_hizala">usage: align justify/left/center/right</string>
     <string name="usage_isim">usage: rename &lt;new title&gt;</string>
     <string name="usage_yazar">usage: author &lt;name&gt;</string>
-    <string name="usage_gonder">usage: send tertap/txt/pdf/png [no]</string>
+    <string name="usage_gonder">usage: send tertap/txt/docx/pdf/png [no]</string>
     <string name="usage_help">usage: help</string>
     <plurals name="book_pages">
         <item quantity="one">book %1$d - 1 page</item>
@@ -603,6 +603,11 @@
         <item>Share (plain text .txt)</item>
         <item>send txt</item>
     </string-array>
+    <string-array name="cmd_send_docx">
+        <item>share docx</item>
+        <item>Share book as a Word document</item>
+        <item>share docx</item>
+    </string-array>
     <string-array name="cmd_send_pdf">
         <item>send pdf</item>
         <item>Share book as A5 PDF</item>
@@ -622,6 +627,11 @@
         <item>export</item>
         <item>Save book to device as .tertap</item>
         <item>export</item>
+    </string-array>
+    <string-array name="cmd_export_docx">
+        <item>export docx</item>
+        <item>Save book as a Word document</item>
+        <item>export docx</item>
     </string-array>
     <string-array name="cmd_export_pdf">
         <item>export pdf</item>
@@ -713,4 +723,5 @@
         <item>help</item>
         <item>\?</item>
     </string-array>
+    <string name="docx_ready">Word document saved</string>
 </resources>

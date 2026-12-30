@@ -271,7 +271,7 @@ final class DrawerPanel extends LinearLayout {
     private void pageFormats() {
         page(owner.getString(R.string.choose_format), this::share);
         for (ShelfExport.Format format : new ShelfExport.Format[]{
-                ShelfExport.Format.PNG, ShelfExport.Format.PDF, ShelfExport.Format.TXT}) {
+                ShelfExport.Format.PNG, ShelfExport.Format.PDF, ShelfExport.Format.TXT, ShelfExport.Format.DOCX}) {
             action("." + format.name(), () -> new Keypad(format).show());
         }
     }

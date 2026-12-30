@@ -45,6 +45,12 @@ class ShelfExportTest {
         val roots = field.get(null) as MutableMap<*, *>
         roots.clear()
         try {
+            val docx = export.bookFile(Book("A/B"), Format.DOCX)
+            assertEquals("A_B.docx", docx.name)
+            val word = export.fileIntent(docx)
+            assertEquals("application/vnd.openxmlformats-officedocument.wordprocessingml.document", word.type)
+            assertEquals("A_B.docx", word.clipData!!.getItemAt(0).uri.lastPathSegment)
+            assertTrue(word.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
             val file = export.archive("Roman", books, Format.TXT)!!
             val intent = export.fileIntent(file)
             assertEquals(Intent.ACTION_SEND, intent.action)
@@ -91,7 +97,7 @@ class ShelfExportTest {
             assertTrue(result.pages.isNotEmpty())
             stream.write("%PDF-1.4".toByteArray())
         }
-        for (format in listOf(Format.TERTAP, Format.TXT, Format.PDF)) {
+        for (format in listOf(Format.TERTAP, Format.TXT, Format.PDF, Format.DOCX)) {
             val counts = mutableListOf<Int>()
             val file = export.archive("Öykü", books, format) { done, total ->
                 assertNotSame(Looper.getMainLooper().thread, Thread.currentThread())
@@ -112,6 +118,9 @@ class ShelfExportTest {
                         assertEquals(books.first().id, doc.documentId)
                     }
                     Format.TXT -> assertEquals("Yağmur başladı.", data.decodeToString())
+                    Format.DOCX -> java.util.zip.ZipInputStream(data.inputStream()).use { nested ->
+                        assertTrue(generateSequence { nested.nextEntry }.any { it.name == "word/document.xml" })
+                    }
                     Format.PDF -> assertTrue(data.decodeToString().startsWith("%PDF"))
                     else -> fail()
                 }
@@ -174,6 +183,20 @@ class ShelfExportTest {
                 val expected = listOf("Öykü/") + numbers.map { "Öykü/sayfa-0$it.png" }
                 assertEquals(expected, zip.entries().asSequence().map { it.name }.toList())
             }
+        }
+    }
+
+    @Test fun wordSelectionExportsOnlyRequestedPagesInOrder() = runBlocking {
+        val book = Book("B")
+        book.page().lines[0] = Book.Paragraph("First")
+        for (name in listOf("Second", "Third"))
+            book.pages.add(Book.Page(name, listOf(Book.Paragraph(name))))
+        val file = export.bookFile(book, Format.DOCX, listOf(3, 1))
+        ZipFile(file).use { zip ->
+            val document = zip.getInputStream(zip.getEntry("word/document.xml")).bufferedReader().readText()
+            assertFalse(document.contains("Second"))
+            assertTrue(document.indexOf("First") in 0 until document.indexOf("Third"))
+            assertTrue(document.contains("w:pageBreakBefore"))
         }
     }
 }

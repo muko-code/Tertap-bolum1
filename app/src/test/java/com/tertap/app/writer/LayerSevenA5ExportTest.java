@@ -209,4 +209,26 @@ public class LayerSevenA5ExportTest {
         deferred[0].run();
         assertEquals(0, ShadowToast.shownToastCount());
     }
+
+    @Test public void docxCommandsUseWordMimeEvenInTurkishLocale() {
+        java.util.Locale previous = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(new java.util.Locale("tr", "TR"));
+            for (String command : new String[]{"dışa aktar docx", "disa aktar docx", "export docx", "EXPORT DOCX"}) {
+                assertTrue(command, activity.command(command));
+                Intent intent = Shadows.shadowOf(activity).getNextStartedActivityForResult().intent;
+                assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent.getAction());
+                assertEquals("application/vnd.openxmlformats-officedocument.wordprocessingml.document", intent.getType());
+                assertTrue(intent.getStringExtra(Intent.EXTRA_TITLE).endsWith(".docx"));
+            }
+            for (String command : new String[]{"gönder docx", "gonder docx", "share docx", "SHARE DOCX"}) {
+                TertapCommandRegistry.Parsed parsed = TertapCommandRegistry.parse(command);
+                assertEquals(command.startsWith("g") ? "gonder" : "paylas", parsed.head);
+                assertEquals("docx", new TertapCommandRegistry.ShareArgs("kitap paylas", parsed.arg).format);
+            }
+            assertTrue(activity.command("share docx"));
+        } finally {
+            java.util.Locale.setDefault(previous);
+        }
+    }
 }

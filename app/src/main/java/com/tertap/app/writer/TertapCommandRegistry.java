@@ -302,7 +302,7 @@ final class TertapCommandRegistry {
             String value = arg.trim().replaceAll("\\s+", " ");
             int last = value.lastIndexOf(' ') + 1;
             String suffix = keyword(value.substring(last));
-            if (Arrays.asList("png", "pdf", "txt", "tertap", "metin").contains(suffix)) {
+            if (Arrays.asList("png", "pdf", "txt", "docx", "tertap", "metin").contains(suffix)) {
                 if ((!shelf && suffix.equals("metin")) || (pages && suffix.equals("tertap")))
                     throw new IllegalArgumentException();
                 format = suffix;
@@ -375,10 +375,12 @@ final class TertapCommandRegistry {
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_send_tertap), true));
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_send_txt), true));
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_send_pdf), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_send_docx), true));
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_send_png), true));
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_import), true));
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_export), true));
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_export_pdf), true));
+        list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_export_docx), true));
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_export_png), true));
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_guide), true));
         list.add(new Entry(Category.DOSYA_OTURUM, resources.getStringArray(R.array.cmd_pause), true));
