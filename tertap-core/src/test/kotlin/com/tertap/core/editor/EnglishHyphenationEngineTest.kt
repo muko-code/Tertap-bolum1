@@ -51,8 +51,8 @@ class EnglishHyphenationEngineTest {
     @Test fun switchingLocaleReusesOnlyTheMatchingTableAndPreservesTurkishRules() {
         val tr = Hyphenation.forLocale(Locale("tr", "TR"))
         assertSame(TurkishHyphenationEngine.defaultEngine(), tr)
-        assertEquals(listOf(4), tr.breaks("elektrik"))
-        assertEquals(listOf(3), tr.breaks("kontrol"))
+        assertEquals(listOf(5), tr.breaks("elektrik"))
+        assertEquals(listOf(4), tr.breaks("kontrol"))
         assertEquals(listOf(2, 5), tr.breaks("İstanbul'a"))
         assertSame(engine, Hyphenation.forLocale(Locale.US))
         assertSame(engine, Hyphenation.forLocale(Locale.ENGLISH))

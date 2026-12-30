@@ -50,9 +50,9 @@ public class TurkishHyphenatorTest {
         check("türk|çe");
         check("tren");
         check("prog|ram");
-        check("kon|trol");
+        check("kont|rol");
         check("KIR|TA|Sİ|YE|NİN");
-        check("elek|trik");
+        check("elekt|rik");
     }
 
     @Test public void edges() {
@@ -86,7 +86,8 @@ public class TurkishHyphenatorTest {
         assertEquals("İstanbul'", first("İstanbul'dan", 9, true));
         assertEquals("İstanbul’", first("İstanbul’dan", 9, true));
         assertEquals("siyah-", first("siyah-beyaz", 6, true));
-        assertEquals("Bu elek-", first("Bu elektrik", 8, true));
+        assertEquals("Bu", first("Bu elektrik", 8, true));
+        assertEquals("Bu elekt-", first("Bu elektrik", 9, true));
         assertEquals("Bu", first("Bu ağaç", 6, true));
     }
 

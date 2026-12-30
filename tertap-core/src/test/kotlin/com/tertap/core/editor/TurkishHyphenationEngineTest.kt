@@ -30,17 +30,15 @@ class TurkishHyphenationEngineTest {
 
         assertEquals("ka-lem-lik", formatBreaks("kalemlik"))
 
-        // TDK syllabification of 'elektrik' is 'e-lek-trik'; with leftHyphenMin = 2, line break is 'elek-trik'
-        // (never upstream 'elekt-rik' and never single-letter 'e-lektrik').
-        assertEquals(listOf("e", "lek", "trik"), engine.syllables("elektrik"))
-        assertEquals("elek-trik", formatBreaks("elektrik"))
+        // Two of three medial consonants close the previous syllable. A lone e- is forbidden.
+        assertEquals(listOf("e", "lekt", "rik"), engine.syllables("elektrik"))
+        assertEquals("elekt-rik", formatBreaks("elektrik"))
         assertFalse(engine.breaks("elektrik").contains(1))
-        assertFalse(engine.breaks("elektrik").contains(5))
+        assertFalse(engine.breaks("elektrik").contains(4))
 
-        // TDK syllabification of 'kontrol' and derived forms: 'kon-trol', 'kon-tro-lü', 'kon-trol-lü'.
-        assertEquals("kon-trol", formatBreaks("kontrol"))
-        assertEquals("kon-tro-lü", formatBreaks("kontrolü"))
-        assertEquals("kon-trol-lü", formatBreaks("kontrollü"))
+        assertEquals("kont-rol", formatBreaks("kontrol"))
+        assertEquals("kont-ro-lü", formatBreaks("kontrolü"))
+        assertEquals("kont-rol-lü", formatBreaks("kontrollü"))
 
         // Other Turkish syllable clusters.
         assertEquals("kar-şı-sın-da-ki", formatBreaks("karşısındaki"))

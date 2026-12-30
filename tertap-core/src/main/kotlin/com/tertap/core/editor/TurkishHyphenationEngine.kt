@@ -26,7 +26,7 @@ data class HyphenBreak(
  * Implements the standard TeX `hyph-tr` Liang pattern trie (hyph-utf8, LPPL) combined with:
  * - Strict `tr-TR` locale case folding ([TurkishTextRules.TR_LOCALE]: `İ → i`, `I → ı`, `ğüşiöç`)
  * - `leftHyphenMin = 2`, `rightHyphenMin = 2` (never leaves a lone letter at line end/start)
- * - TDK syllable exceptions (`elektrik` → TDK `e-lek-trik`, line break `elek-trik`; `kontrol` → `kon-trol`)
+ * - Turkish syllable boundaries in loanwords (`e-lekt-rik`, `kont-rol`, `stra-te-ji`)
  * - Apostrophe (`'`, `’`, `ʼ`) protection for proper-noun suffixes (`İstanbul'a` → `İs-tan-bul'a`,
  *   never `İstanbul-'a` or `İstanbu-l'a`; multi-char suffixes like `Ankara'dan` / `*Tertap*'tan`
  *   may break cleanly right after the apostrophe with `needsHyphen = false` per TDK)
@@ -79,8 +79,8 @@ class TurkishHyphenationEngine @JvmOverloads constructor(
 
     /**
      * Returns full TDK/Liang syllable slices for a single Turkish letter word (ignoring
-     * `leftHyphenMin`/`rightHyphenMin`, e.g. `elektrik` → `["e", "lek", "trik"]`,
-     * `kontrol` → `["kon", "trol"]`, `araba` → `["a", "ra", "ba"]`).
+     * `leftHyphenMin`/`rightHyphenMin`, e.g. `elektrik` → `["e", "lekt", "rik"]`,
+     * `kontrol` → `["kont", "rol"]`, `araba` → `["a", "ra", "ba"]`).
      */
     fun syllables(word: String): List<String> {
         if (word.isEmpty()) return emptyList()
@@ -105,11 +105,11 @@ class TurkishHyphenationEngine @JvmOverloads constructor(
         return out
     }
 
+    private fun isTurkishVowel(c: Char): Boolean = c in "aâeıiîoöuüû"
+
     private fun containsTurkishVowel(lower: String, start: Int, end: Int): Boolean {
         for (i in start until end) {
-            when (lower[i]) {
-                'a', 'â', 'e', 'ı', 'i', 'î', 'o', 'ö', 'u', 'ü', 'û' -> return true
-            }
+            if (isTurkishVowel(lower[i])) return true
         }
         return false
     }
@@ -245,11 +245,15 @@ class TurkishHyphenationEngine @JvmOverloads constructor(
         if (lower.length != len) return emptyList()
 
         val scores = patterns.scores(lower)
-        applyTdkOverrides(lower, scores)
+        // The a3i2 pattern suppresses the second boundary of a-i-le and its derivatives.
+        if (lower.startsWith("aile")) scores[2 + 1] = 3
 
+        // Initial consonant clusters must stay with the first vowel (stra-te-ji, never st-rateji).
+        val firstVowel = lower.indexOfFirst(::isTurkishVowel)
+        if (firstVowel < 0) return emptyList()
         val out = ArrayList<Int>(4)
         val maxCut = len - rMin
-        for (cut in lMin..maxCut) {
+        for (cut in maxOf(lMin, firstVowel + 1)..maxCut) {
             if ((scores[cut + 1].toInt() and 1) == 1) {
                 out.add(cut)
             }
@@ -257,28 +261,9 @@ class TurkishHyphenationEngine @JvmOverloads constructor(
         return out
     }
 
-    /**
-     * Applies TDK syllabification corrections where 1987 upstream `hyph-tr` patterns split
-     * Western consonant clusters differently from TDK Güncel Türkçe Sözlük:
-     * - `elektrik*` → `e-lek-trik` (cut at 1 & 4; with `leftHyphenMin = 2`, `elek-trik`, never `elekt-rik`)
-     * - `kontrol*`  → `kon-trol` (cut at 3, never `kont-rol`)
-     */
-    private fun applyTdkOverrides(lower: String, scores: ByteArray) {
-        if (lower.startsWith("elektr") && lower.length >= 8) {
-            // Index in scores is `cut + 1`: allow cut 1 (e-lek) and cut 4 (elek-trik), forbid cut 5 (elekt-rik).
-            scores[1 + 1] = 9
-            scores[4 + 1] = 9
-            scores[5 + 1] = 8
-        }
-        if (lower.startsWith("kontrol") && lower.length >= 7) {
-            // Allow cut 3 (kon-trol), forbid cut 4 (kont-rol).
-            scores[3 + 1] = 9
-            scores[4 + 1] = 8
-        }
-    }
-
+    // U+02BC is a modifier letter in Unicode, but a separator in Turkish suffixes.
     private fun isWordCoreChar(c: Char): Boolean =
-        Character.isLetterOrDigit(c) || c == SOFT_HYPHEN
+        (Character.isLetterOrDigit(c) && !isBreakableSeparator(c)) || c == SOFT_HYPHEN
 
     private fun hasCoreCharFrom(s: String, from: Int, endExclusive: Int): Boolean {
         for (k in from until endExclusive) {
@@ -296,7 +281,7 @@ class TurkishHyphenationEngine @JvmOverloads constructor(
                 idx++
                 continue
             }
-            if (!Character.isLetter(c)) break
+            if (!Character.isLetter(c) || isBreakableSeparator(c)) break
             count++
             idx++
         }
