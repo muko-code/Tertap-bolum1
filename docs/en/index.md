@@ -2,6 +2,10 @@
 
 **Tertap** is a distraction-free, keyboard-first Android app for writing novels and short stories entirely offline. It supports Turkish and US English hyphenation, Knuth–Plass line breaking, and a live A5 book preview with mirror margins. You can export your work as PDF, PNG, an editable `.tertap` file, or plain text.
 
+[![Download APK](https://img.shields.io/badge/Android-Download%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/muko-code/Tertap-bolum1/releases/latest/download/Tertap.apk) [Latest Release](https://github.com/muko-code/Tertap-bolum1/releases/latest)
+
+Android may ask you to allow installation from unknown sources. Tertap works entirely offline and has no ads.
+
 ## Relationship to Termux
 
 Tertap is a **GPL-3.0-only** derivative that adapts the open-source interface of [Termux for Android](https://github.com/termux/termux-app). **Tertap is not a terminal app.** It includes no terminal emulator, shell, `termux-shared` library, native bootstrap, or dependency on `com.termux` code. The writing engine (`tertap-core`) was built from scratch for Tertap.

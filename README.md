@@ -2,6 +2,10 @@
 
 **Tertap**, Android için dikkat dağıtmayan, klavye odaklı ve tamamen çevrimdışı çalışan bir roman ve öykü yazma uygulamasıdır. Türkçe ve Amerikan İngilizcesi için çevrimdışı tireleme sunar, satırları Knuth–Plass algoritmasıyla düzenler. Kitabınızı canlı A5 önizlemesinde karşılıklı sayfalar için aynalanmış kenar boşluklarıyla düzenleyebilir, PDF, PNG, `.tertap` veya düz metin olarak dışa aktarabilirsiniz.
 
+[![APK İndir](https://img.shields.io/badge/Android-APK%20İndir-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/muko-code/Tertap-bolum1/releases/latest/download/Tertap.apk) [Son sürüm ve sürüm notları](https://github.com/muko-code/Tertap-bolum1/releases/latest)
+
+Android’de kurulum için “Bilinmeyen uygulamaları yükle” izni gerekebilir. Tertap tamamen çevrimdışı çalışır ve reklam içermez.
+
 ## Termux ile İlişkisi
 
 Tertap, [Termux for Android](https://github.com/termux/termux-app) projesinin açık kaynaklı arayüzünden uyarlanmış, **GPL-3.0-only** lisanslı bir türevdir. **Tertap bir terminal uygulaması değildir.** Terminal emülatörü, kabuk (shell), `termux-shared`, yerel başlatma paketi (native bootstrap) veya `com.termux` kod bağımlılığı içermez. Yazma çekirdeği (`tertap-core`) Tertap için sıfırdan yazıldı.

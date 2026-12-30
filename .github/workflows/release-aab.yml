@@ -93,3 +93,44 @@ jobs:
           name: Tertap-release-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+  publish:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tertap-release-apk
+          path: signed
+
+      - name: Verify and prepare the public APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(signed/*.apk)
+          if (( ${#apks[@]} != 1 )); then
+            echo "::error::Expected exactly one signed release APK"
+            exit 1
+          fi
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          "$signer" verify "${apks[0]}"
+          cp -- "${apks[0]}" Tertap.apk
+
+      - name: Publish Tertap.apk on GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Re-running the same dispatch updates its asset without creating another release.
+          tag="build-$GITHUB_RUN_NUMBER"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" Tertap.apk --clobber
+          else
+            gh release create "$tag" Tertap.apk --target "$GITHUB_SHA" \
+              --title "Tertap #$GITHUB_RUN_NUMBER" --generate-notes --latest
+          fi
