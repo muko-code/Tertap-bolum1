@@ -38,6 +38,9 @@ interface ImeHostCallbacks {
     /** Mirrors `InputMethodManager.updateSelection(...)`; deferred until `batchDepth == 0`. */
     fun onUpdateSelection(selStart: Int, selEnd: Int, composingStart: Int, composingEnd: Int)
 
+    /** Called when only the IME composing underline region changed without mutating text or selection. */
+    fun onComposingRegionChanged() {}
+
     /**
      * Mirrors `InputMethodManager.restartInput(view)`.
      * Fired ONLY on external interventions (tap/cursor jump, Undo/Redo, focus loss,
@@ -106,6 +109,7 @@ class TertapImeController @JvmOverloads constructor(
     private var dirtyDuringBatch: Boolean = false
     private var committedDuringBatch: Boolean = false
     private var selectionChangedDuringBatch: Boolean = false
+    private var composingRegionChangedDuringBatch: Boolean = false
 
     val selMin: Int get() = minOf(selectionStart, selectionEnd)
     val selMax: Int get() = maxOf(selectionStart, selectionEnd)
@@ -128,6 +132,7 @@ class TertapImeController @JvmOverloads constructor(
         dirtyDuringBatch = false
         committedDuringBatch = false
         selectionChangedDuringBatch = false
+        composingRegionChangedDuringBatch = false
         callbacks.onDocumentChanged(contentCommitted = false)
         callbacks.onRequestRestartInput()
     }
@@ -155,6 +160,7 @@ class TertapImeController @JvmOverloads constructor(
         dirtyDuringBatch = false
         committedDuringBatch = false
         selectionChangedDuringBatch = false
+        composingRegionChangedDuringBatch = false
         if (composingActive || document.hasComposingPreview) {
             finishComposingText()
         }
@@ -307,9 +313,9 @@ class TertapImeController @JvmOverloads constructor(
             clearComposingFlagsOnly()
         }
         if (committedPrev) {
-            notifyEdit(committed = true)
+            notifyCommitInPlace()
         } else {
-            notifySelectionOnly()
+            notifyComposingRegionOnly()
         }
         return true
     }
@@ -319,15 +325,53 @@ class TertapImeController @JvmOverloads constructor(
         val hadComposing = composingActive
         clearComposingFlagsOnly()
         if (committed) {
-            notifyEdit(committed = true)
+            notifyCommitInPlace()
         } else if (hadComposing) {
-            notifySelectionOnly()
+            notifyComposingRegionOnly()
         }
         return true
     }
 
     /**
-     * Deletes [beforeLength] UTF-16 units before and [afterLength] UTF-16 units after selection,
+     * Replaces `[start, end)` directly (Android 14+ `InputConnection.replaceText`),
+     * committing and clearing any active composing span first per `BaseInputConnection.replaceText`.
+     */
+    fun replaceText(
+        start: Int,
+        end: Int,
+        text: CharSequence?,
+        newCursorPosition: Int,
+    ): Boolean {
+        if (readOnly) return false
+        pendingSmartUndo = null
+        if (composingActive || document.hasComposingPreview) {
+            document.commitComposingPreview()
+            clearComposingFlagsOnly()
+        }
+        val lo = minOf(start, end).coerceIn(0, document.length)
+        val hi = maxOf(start, end).coerceIn(lo, document.length)
+        val replaceStart = snapFloor(lo)
+        val replaceEnd = snapCeil(hi).coerceAtLeast(replaceStart)
+        val clean = TurkishTextRules.normalize(text?.toString().orEmpty())
+
+        val prevLen = document.length
+        document.replace(replaceStart, replaceEnd, clean)
+        val actualInsertedLen = (document.length - prevLen) + (replaceEnd - replaceStart)
+        val rawCaret = if (newCursorPosition > 0) {
+            replaceStart + actualInsertedLen + newCursorPosition - 1
+        } else {
+            replaceStart + newCursorPosition
+        }
+        val safeCaret = snapFloor(rawCaret.coerceIn(0, document.length))
+        selectionStart = safeCaret
+        selectionEnd = safeCaret
+        notifyEdit(committed = true)
+        return true
+    }
+
+    /**
+     * Deletes [beforeLength] UTF-16 units before and [afterLength] UTF-16 units after selection
+     * (excluding any active composing span per `BaseInputConnection.deleteSurroundingText`),
      * expanding OUTWARD to `BreakIterator` grapheme boundaries so surrogate pairs, emojis, and
      * combining Turkish marks are NEVER split.
      */
@@ -336,6 +380,45 @@ class TertapImeController @JvmOverloads constructor(
         val before = beforeLength.coerceAtLeast(0)
         val after = afterLength.coerceAtLeast(0)
         if (before == 0 && after == 0) return true
+
+        // Match AOSP BaseInputConnection: when a non-empty composing span is active, delete
+        // strictly outside [min(selMin, composingStart), max(selMax, composingEnd)) and keep composing.
+        if (hasComposing && composingStart < composingEnd) {
+            pendingSmartUndo = null
+            val ca = composingStart.coerceIn(0, document.length)
+            val cb = composingEnd.coerceIn(ca, document.length)
+            val curMin = selMin.coerceIn(0, document.length)
+            val curMax = selMax.coerceIn(curMin, document.length)
+            val anchorBefore = minOf(curMin, ca)
+            val anchorAfter = maxOf(curMax, cb)
+            val delBeforeStart = if (before > 0) snapFloor((anchorBefore - before).coerceAtLeast(0)) else anchorBefore
+            val delAfterEnd = if (after > 0) snapCeil((anchorAfter + after).coerceAtMost(document.length)) else anchorAfter
+            if (delBeforeStart == anchorBefore && delAfterEnd == anchorAfter) {
+                return true
+            }
+            val deletedBefore = anchorBefore - delBeforeStart
+            val oldLen = document.length
+            document.commitComposingPreview()
+            document.transaction("deleteSurrounding") {
+                if (delAfterEnd > anchorAfter) delete(anchorAfter, delAfterEnd)
+                if (anchorBefore > delBeforeStart) delete(delBeforeStart, anchorBefore)
+            }
+            val newCa = (ca - deletedBefore).coerceIn(0, document.length)
+            val newCb = (cb - deletedBefore).coerceIn(newCa, document.length)
+            if (newCa < newCb) {
+                composingActive = true
+                composingStart = newCa
+                composingEnd = newCb
+                composingOriginStart = newCa
+                composingOriginEnd = newCb
+            } else {
+                clearComposingFlagsOnly()
+            }
+            selectionStart = shiftAfterSurroundingDelete(selectionStart, oldLen, anchorBefore, anchorAfter, deletedBefore)
+            selectionEnd = shiftAfterSurroundingDelete(selectionEnd, oldLen, anchorBefore, anchorAfter, deletedBefore)
+            notifyEdit(committed = true)
+            return true
+        }
 
         val hadPreview = document.commitComposingPreview() != null
         clearComposingFlagsOnly()
@@ -351,7 +434,7 @@ class TertapImeController @JvmOverloads constructor(
         val delAfterEnd = if (after > 0) snapCeil((curMax + after).coerceAtMost(document.length)) else curMax
 
         if (delBeforeStart == curMin && delAfterEnd == curMax) {
-            if (hadPreview) notifyEdit(committed = true)
+            if (hadPreview) notifyCommitInPlace()
             return true
         }
 
@@ -366,9 +449,27 @@ class TertapImeController @JvmOverloads constructor(
         return true
     }
 
+    private fun shiftAfterSurroundingDelete(
+        offset: Int,
+        oldLen: Int,
+        anchorBefore: Int,
+        anchorAfter: Int,
+        deletedBefore: Int,
+    ): Int {
+        val clamped = offset.coerceIn(0, oldLen)
+        val shifted = when {
+            clamped <= anchorBefore - deletedBefore -> clamped
+            clamped < anchorBefore -> anchorBefore - deletedBefore
+            clamped <= anchorAfter -> clamped - deletedBefore
+            else -> anchorAfter - deletedBefore
+        }
+        return snapFloor(shifted.coerceIn(0, document.length))
+    }
+
     /**
      * Deletes [beforeLength] Unicode code points before and [afterLength] code points after
-     * selection, snapped outward to full `BreakIterator` grapheme boundaries.
+     * selection (excluding any active composing span), snapped outward to full `BreakIterator`
+     * grapheme boundaries.
      */
     fun deleteSurroundingTextInCodePoints(beforeLength: Int, afterLength: Int): Boolean {
         if (readOnly) return false
@@ -376,59 +477,81 @@ class TertapImeController @JvmOverloads constructor(
         val afterCp = afterLength.coerceAtLeast(0)
         if (beforeCp == 0 && afterCp == 0) return true
 
-        document.commitComposingPreview()
-        clearComposingFlagsOnly()
-
         val curMin = selMin.coerceIn(0, document.length)
         val curMax = selMax.coerceIn(curMin, document.length)
+        val anchorBefore = if (hasComposing && composingStart < composingEnd) {
+            minOf(curMin, composingStart.coerceIn(0, document.length))
+        } else {
+            curMin
+        }
+        val anchorAfter = if (hasComposing && composingStart < composingEnd) {
+            maxOf(curMax, composingEnd.coerceIn(anchorBefore, document.length))
+        } else {
+            curMax
+        }
 
-        var targetStart = curMin
+        var targetStart = anchorBefore
         repeat(beforeCp) {
             if (targetStart <= 0) return@repeat
             targetStart = stepBackCodePoint(targetStart)
         }
         targetStart = snapFloor(targetStart)
 
-        var targetEnd = curMax
+        var targetEnd = anchorAfter
         repeat(afterCp) {
             if (targetEnd >= document.length) return@repeat
             targetEnd = stepForwardCodePoint(targetEnd)
         }
         targetEnd = snapCeil(targetEnd)
 
-        val beforeUtf16 = curMin - targetStart
-        val afterUtf16 = targetEnd - curMax
+        val beforeUtf16 = anchorBefore - targetStart
+        val afterUtf16 = targetEnd - anchorAfter
         return deleteSurroundingText(beforeUtf16, afterUtf16)
     }
 
     fun setSelection(start: Int, end: Int): Boolean {
+        if (readOnly) return false
         pendingSmartUndo = null
         val safeStart = snapFloor(start.coerceIn(0, document.length))
         val safeEnd = snapFloor(end.coerceIn(0, document.length))
-        if (safeStart == selectionStart && safeEnd == selectionEnd) return true
+        val moved = safeStart != selectionStart || safeEnd != selectionEnd
+        val staleComposing = composingActive && (moved || safeStart < composingStart || safeEnd > composingEnd)
+        val committed = if (staleComposing || (moved && document.hasComposingPreview)) {
+            document.commitComposingPreview() != null
+        } else {
+            false
+        }
+        if (staleComposing) {
+            clearComposingFlagsOnly()
+        }
+        if (!moved && !staleComposing && !committed) return true
         selectionStart = safeStart
         selectionEnd = safeEnd
-        notifySelectionOnly()
+        if (committed) {
+            notifyEdit(committed = true)
+        } else {
+            notifySelectionOnly()
+        }
         return true
     }
 
-    /** Windowed read before cursor; NEVER copies the whole document. */
+    /** Windowed read before cursor; NEVER copies the whole document and never splits surrogate pairs. */
     @JvmOverloads
     fun getTextBeforeCursor(n: Int, maxWindow: Int = MAX_IME_WINDOW_CHARS): String {
         if (n <= 0) return ""
         val count = n.coerceAtMost(maxWindow)
         val end = selMin.coerceIn(0, document.length)
-        val start = (end - count).coerceAtLeast(0)
+        val start = snapFloor((end - count).coerceAtLeast(0))
         return document.text(start, end)
     }
 
-    /** Windowed read after cursor; NEVER copies the whole document. */
+    /** Windowed read after cursor; NEVER copies the whole document and never splits surrogate pairs. */
     @JvmOverloads
     fun getTextAfterCursor(n: Int, maxWindow: Int = MAX_IME_WINDOW_CHARS): String {
         if (n <= 0) return ""
         val count = n.coerceAtMost(maxWindow)
         val start = selMax.coerceIn(0, document.length)
-        val end = (start + count).coerceAtMost(document.length)
+        val end = snapCeil((start + count).coerceAtMost(document.length)).coerceAtLeast(start)
         return document.text(start, end)
     }
 
@@ -437,7 +560,7 @@ class TertapImeController @JvmOverloads constructor(
         val s = selMin.coerceIn(0, document.length)
         val e = selMax.coerceIn(s, document.length)
         if (s == e) return null
-        val cappedEnd = minOf(e, s + MAX_IME_WINDOW_CHARS)
+        val cappedEnd = snapCeil(minOf(e, s + MAX_IME_WINDOW_CHARS)).coerceAtMost(e)
         return document.text(s, cappedEnd)
     }
 
@@ -449,19 +572,40 @@ class TertapImeController @JvmOverloads constructor(
         return document.text(s, e)
     }
 
-    /** Returns a bounded window around the caret for `EditorInfoCompat.setInitialSurroundingSubText`. */
+    /**
+     * Returns a grapheme-safe bounded window around `[selMin, selMax)` with exact
+     * `startOffsetInDocument >= 0` for `SurroundingText` (API 31+), `TextSnapshot` (API 33+),
+     * and `EditorInfoCompat.setInitialSurroundingSubText`.
+     */
     @JvmOverloads
-    fun surroundingWindow(radius: Int = INITIAL_SURROUNDING_RADIUS): SurroundingWindow {
+    fun surroundingSlice(
+        beforeLength: Int,
+        afterLength: Int,
+        maxWindow: Int = MAX_IME_WINDOW_CHARS,
+    ): SurroundingWindow {
+        val safeBefore = beforeLength.coerceIn(0, maxWindow)
+        val safeAfter = afterLength.coerceIn(0, maxWindow)
         val s = selMin.coerceIn(0, document.length)
         val e = selMax.coerceIn(s, document.length)
-        val winStart = (s - radius).coerceAtLeast(0)
-        val winEnd = (e + radius).coerceAtMost(document.length)
+        val winStart = snapFloor((s - safeBefore).coerceAtLeast(0))
+        val winEnd = snapCeil((e + safeAfter).coerceAtMost(document.length)).coerceAtLeast(e)
         val slice = document.text(winStart, winEnd)
         return SurroundingWindow(
             text = slice,
             startOffsetInDocument = winStart,
-            selectionStartInWindow = s - winStart,
-            selectionEndInWindow = e - winStart,
+            selectionStartInWindow = selectionStart.coerceIn(winStart, winEnd) - winStart,
+            selectionEndInWindow = selectionEnd.coerceIn(winStart, winEnd) - winStart,
+        )
+    }
+
+    /** Returns a bounded window around the caret for `EditorInfoCompat.setInitialSurroundingSubText`. */
+    @JvmOverloads
+    fun surroundingWindow(radius: Int = INITIAL_SURROUNDING_RADIUS): SurroundingWindow {
+        val safeRadius = radius.coerceAtLeast(0)
+        return surroundingSlice(
+            beforeLength = safeRadius,
+            afterLength = safeRadius,
+            maxWindow = maxOf(safeRadius, MAX_IME_WINDOW_CHARS),
         )
     }
 
@@ -789,6 +933,30 @@ class TertapImeController @JvmOverloads constructor(
         emitSelectionUpdate()
     }
 
+    /**
+     * Promotes an already-displayed composing preview in-place without emitting a spurious
+     * `updateSelection` when text and selection offsets did not change.
+     */
+    private fun notifyCommitInPlace() {
+        if (batchDepth > 0) {
+            dirtyDuringBatch = true
+            committedDuringBatch = true
+            composingRegionChangedDuringBatch = true
+            return
+        }
+        callbacks.onDocumentChanged(contentCommitted = true)
+        callbacks.onComposingRegionChanged()
+    }
+
+    /** Redraws composing underline without calling `InputMethodManager.updateSelection`. */
+    private fun notifyComposingRegionOnly() {
+        if (batchDepth > 0) {
+            composingRegionChangedDuringBatch = true
+            return
+        }
+        callbacks.onComposingRegionChanged()
+    }
+
     private fun notifySelectionOnly() {
         if (batchDepth > 0) {
             selectionChangedDuringBatch = true
@@ -801,12 +969,18 @@ class TertapImeController @JvmOverloads constructor(
         val dirty = dirtyDuringBatch
         val committed = committedDuringBatch
         val selChanged = selectionChangedDuringBatch
+        val compChanged = composingRegionChangedDuringBatch
         dirtyDuringBatch = false
         committedDuringBatch = false
         selectionChangedDuringBatch = false
+        composingRegionChangedDuringBatch = false
 
         if (dirty) callbacks.onDocumentChanged(contentCommitted = committed)
-        if (selChanged) emitSelectionUpdate()
+        if (selChanged) {
+            emitSelectionUpdate()
+        } else if (compChanged) {
+            callbacks.onComposingRegionChanged()
+        }
     }
 
     private fun emitSelectionUpdate() {

@@ -124,6 +124,11 @@ class TertapEditorView @JvmOverloads constructor(
     private var cursorVisible: Boolean = true
     private var desiredVerticalXPx: Float = -1f
     private var pendingRestoredState: EditorStateSnapshot? = null
+    private var lastSyncedDocVersion: Long = imeController.document.version
+    private var lastSyncedCursorOffset: Int = imeController.cursorOffset
+    private var monitoredInputConnection: TertapInputConnection? = null
+    private var extractedTextMonitorToken: Int = 0
+    private var extractedTextMonitorFlags: Int = 0
 
     // Pinch-to-zoom state: suppresses single-finger tap/scroll/fling until ALL fingers lift!
     private val pinchAccumulator = PinchZoomAccumulator()
@@ -532,12 +537,16 @@ class TertapEditorView @JvmOverloads constructor(
             // Preserve target scrollY until background typesetting finishes; never jump to 0.
             scrollYPx = if (snapshot.scrollYPt.isFinite()) snapshot.scrollYPt.coerceAtLeast(0f) else 0f
             desiredVerticalXPx = -1f
+            lastSyncedDocVersion = newDocument.version
+            lastSyncedCursorOffset = imeController.cursorOffset
             submitBackgroundTypeset(newDocument) {
                 val clamped = imeController.restoreState(
                     EditorStateSnapshot(imeController.cursorOffset, scrollYPx),
                     maxScrollYPx(),
                 )
                 scrollYPx = clamped.scrollYPt.coerceIn(0f, maxScrollYPx())
+                lastSyncedDocVersion = document.version
+                lastSyncedCursorOffset = imeController.cursorOffset
                 resetCursorBlink()
                 invalidate()
             }
@@ -549,6 +558,8 @@ class TertapEditorView @JvmOverloads constructor(
             val clamped = imeController.restoreState(snapshot, maxScrollYPx())
             scrollYPx = clamped.scrollYPt.coerceIn(0f, maxScrollYPx())
             desiredVerticalXPx = -1f
+            lastSyncedDocVersion = newDocument.version
+            lastSyncedCursorOffset = imeController.cursorOffset
             resetCursorBlink()
             invalidate()
         }
@@ -938,17 +949,47 @@ class TertapEditorView @JvmOverloads constructor(
 
     // --------------------------------------------------- ImeHostCallbacks
 
+    internal fun setExtractedTextMonitor(connection: TertapInputConnection, token: Int, textFlags: Int) {
+        monitoredInputConnection = connection
+        extractedTextMonitorToken = token
+        extractedTextMonitorFlags = textFlags
+    }
+
+    internal fun clearExtractedTextMonitor(connection: TertapInputConnection? = null) {
+        if (connection == null || monitoredInputConnection === connection) {
+            monitoredInputConnection = null
+            extractedTextMonitorToken = 0
+            extractedTextMonitorFlags = 0
+        }
+    }
+
+    private fun pushExtractedTextUpdateIfMonitored() {
+        if (monitoredInputConnection == null) return
+        imm()?.updateExtractedText(
+            this,
+            extractedTextMonitorToken,
+            TertapInputConnection.buildExtractedText(imeController, extractedTextMonitorFlags),
+        )
+    }
+
     override fun onDocumentChanged(contentCommitted: Boolean) {
         if (!imeController.hasSelection) {
             activeDragHandle = DragHandle.NONE
             selectionActionBar.dismiss()
         }
+        val docVersionChanged = document.version != lastSyncedDocVersion
+        val cursorChanged = cursorOffset != lastSyncedCursorOffset
+        lastSyncedDocVersion = document.version
+        lastSyncedCursorOffset = cursorOffset
+
         typesetPipeline.bumpRevision()
         documentLayout.fontSignature = fontSignatureFor(fontState)
         documentLayout.syncWithDocument(document, activeMeasurer)
         clampScroll()
         resetCursorBlink()
-        ensureCursorVisible()
+        if (docVersionChanged || cursorChanged) {
+            ensureCursorVisible()
+        }
         invalidate()
         listener?.onDocumentEdited(document, cursorOffset, contentCommitted)
     }
@@ -957,16 +998,29 @@ class TertapEditorView @JvmOverloads constructor(
         if (selStart == selEnd) {
             selectionActionBar.dismiss()
         }
+        lastSyncedCursorOffset = selEnd
         resetCursorBlink()
         invalidate()
         listener?.onCursorOrScrollChanged(selEnd, scrollYPx)
+        pushExtractedTextUpdateIfMonitored()
         imm()?.updateSelection(this, selStart, selEnd, composingStart, composingEnd)
     }
 
+    override fun onComposingRegionChanged() {
+        resetCursorBlink()
+        invalidate()
+        if ((extractedTextMonitorFlags and android.view.inputmethod.InputConnection.GET_TEXT_WITH_STYLES) != 0) {
+            pushExtractedTextUpdateIfMonitored()
+        }
+    }
+
     override fun onRequestRestartInput() {
+        clearExtractedTextMonitor()
         if (!imeController.hasSelection) {
             selectionActionBar.dismiss()
         }
+        lastSyncedDocVersion = document.version
+        lastSyncedCursorOffset = cursorOffset
         resetCursorBlink()
         invalidate()
         listener?.onCursorOrScrollChanged(cursorOffset, scrollYPx)
