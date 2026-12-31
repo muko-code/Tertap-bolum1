@@ -83,7 +83,11 @@ public class LayerSevenA5ExportTest {
 
     @After public void teardown() {
         A5PageRenderer.setPdfWriterForTest(null);
-        if (controller != null) controller.pause().stop().destroy();
+        if (controller != null) {
+            controller.pause().stop().destroy();
+            controller = null;
+        }
+        activity = null;
         clearFileProviderCache();
     }
 
@@ -140,15 +144,24 @@ public class LayerSevenA5ExportTest {
         A5PaginationResult paginated = renderer.paginate(activity.captureBookExportSnapshot(activity.book));
         A5Page page1 = paginated.bodyPage(1);
         assertNotNull(page1);
-        ByteArrayOutputStream pngOut = new ByteArrayOutputStream();
-        renderer.renderPng(page1, paginated.getSpec(), pngOut);
-        byte[] pngBytes = pngOut.toByteArray();
+        byte[] pngBytes;
+        try (ByteArrayOutputStream pngOut = new ByteArrayOutputStream()) {
+            renderer.renderPng(page1, paginated.getSpec(), pngOut);
+            pngBytes = pngOut.toByteArray();
+        }
         assertTrue(pngBytes.length > 0);
         Bitmap decoded = BitmapFactory.decodeByteArray(pngBytes, 0, pngBytes.length);
-        if (decoded != null) {
-            assertEquals(A5PrintSpec.PNG_300DPI_WIDTH_PX, decoded.getWidth());
-            assertEquals(A5PrintSpec.PNG_300DPI_HEIGHT_PX, decoded.getHeight());
-            decoded.recycle();
+        try {
+            if (decoded != null) {
+                assertEquals(A5PrintSpec.PNG_300DPI_WIDTH_PX, decoded.getWidth());
+                assertEquals(A5PrintSpec.PNG_300DPI_HEIGHT_PX, decoded.getHeight());
+            }
+        } finally {
+            if (decoded != null && !decoded.isRecycled()) {
+                decoded.recycle();
+            }
+            decoded = null;
+            pngBytes = null;
         }
 
         // Bare `gönder png` resolves active cursor's A5 page without requiring page number.
